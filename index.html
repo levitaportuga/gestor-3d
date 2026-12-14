@@ -251,6 +251,13 @@
       color: var(--orange);
     }
 
+    .result-unit {
+      text-align: right;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
     /* RESUMO DE VENDAS */
     .kpi-grid {
       display: grid;
@@ -495,7 +502,18 @@
 
       <div class="grid-2">
         <div class="field">
-          <label for="calcPeso">Peso da Peça (g)</label>
+          <label for="calcItensMesa">Itens por Mesa</label>
+          <input type="number" id="calcItensMesa" value="1" min="1" step="1" inputmode="numeric" oninput="calcularPreco()" />
+        </div>
+        <div class="field">
+          <label for="calcItensTotal">Total de Itens</label>
+          <input type="number" id="calcItensTotal" value="1" min="1" step="1" inputmode="numeric" oninput="calcularPreco()" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="calcPeso">Peso da Mesa (g)</label>
           <input type="number" id="calcPeso" placeholder="Ex: 85" step="0.1" inputmode="decimal" oninput="calcularPreco()" />
         </div>
         <div class="field">
@@ -506,11 +524,11 @@
 
       <div class="grid-2">
         <div class="field">
-          <label for="calcHoras">Tempo: Horas</label>
+          <label for="calcHoras">Tempo da Mesa: Horas</label>
           <input type="number" id="calcHoras" placeholder="0" step="1" min="0" inputmode="numeric" oninput="calcularPreco()" />
         </div>
         <div class="field">
-          <label for="calcMinutos">Tempo: Minutos</label>
+          <label for="calcMinutos">Tempo da Mesa: Min</label>
           <input type="number" id="calcMinutos" placeholder="0" step="1" min="0" max="59" inputmode="numeric" oninput="calcularPreco()" />
         </div>
       </div>
@@ -521,7 +539,7 @@
           <input type="number" id="calcCustoHora" step="0.01" inputmode="decimal" oninput="calcularPreco()" />
         </div>
         <div class="field">
-          <label for="calcExtras">Custos Extras (€)</label>
+          <label for="calcExtras">Extras da Mesa (€)</label>
           <input type="number" id="calcExtras" placeholder="0.00" step="0.01" inputmode="decimal" oninput="calcularPreco()" />
         </div>
       </div>
@@ -538,25 +556,29 @@
       </div>
 
       <small style="display:block; color:var(--muted); font-size:0.75rem; margin-bottom:10px;">
-        * Campos marcados com asterisco ficam gravados ao tocar em "Guardar Padrão", mas pode alterá-los livremente a qualquer momento.
+        * Campos com asterisco ficam gravados ao tocar em "Guardar Padrão", mas pode alterá-los livremente a qualquer momento.
       </small>
 
       <!-- RESULTADO EM TEMPO REAL -->
       <div class="result-box">
         <div class="result-line">
-          <span>Filamento:</span>
+          <span>Filamento (Total):</span>
           <strong id="resFilamento">€ 0.00</strong>
         </div>
         <div class="result-line">
-          <span>Tempo / Energia:</span>
+          <span>Tempo / Energia (Total):</span>
           <strong id="resTempo">€ 0.00</strong>
         </div>
         <div class="result-line">
-          <span>Extras + Taxa de Falha:</span>
+          <span>Extras + Falha (Total):</span>
           <strong id="resExtrasFalha">€ 0.00</strong>
         </div>
         <div class="result-line">
-          <span>Custo Total:</span>
+          <span>Custo Unitário (por item):</span>
+          <strong id="resCustoUnit">€ 0.00</strong>
+        </div>
+        <div class="result-line">
+          <span>Custo Total do Pedido:</span>
           <strong id="resCustoTotal">€ 0.00</strong>
         </div>
         <div class="result-line">
@@ -567,6 +589,7 @@
           <span>PREÇO DE VENDA</span>
           <strong id="resPrecoVenda">€ 0.00</strong>
         </div>
+        <div class="result-unit" id="resPrecoUnit"></div>
       </div>
 
       <div class="btn-row">
@@ -797,36 +820,56 @@
     }
 
     function calcularPreco() {
+      const itensPorMesa = Math.max(1, parseFloat(document.getElementById('calcItensMesa').value) || 1);
+      const itensTotal = Math.max(1, parseFloat(document.getElementById('calcItensTotal').value) || 1);
+      const fatorQuantidade = itensTotal / itensPorMesa;
+
       const pesoG = Math.max(0, parseFloat(document.getElementById('calcPeso').value) || 0);
       const precoKg = Math.max(0, parseFloat(document.getElementById('calcPrecoKg').value) || 0);
       const horas = Math.max(0, parseFloat(document.getElementById('calcHoras').value) || 0);
       const minutos = Math.max(0, parseFloat(document.getElementById('calcMinutos').value) || 0);
       const custoHora = Math.max(0, parseFloat(document.getElementById('calcCustoHora').value) || 0);
-      const extras = Math.max(0, parseFloat(document.getElementById('calcExtras').value) || 0);
+      const extrasMesa = Math.max(0, parseFloat(document.getElementById('calcExtras').value) || 0);
       const taxaFalhaPct = Math.max(0, parseFloat(document.getElementById('calcFalha').value) || 0);
       const margemPct = Math.max(0, parseFloat(document.getElementById('calcMargem').value) || 0);
 
-      const custoFilamento = (pesoG / 1000) * precoKg;
+      // Custos de 1 mesa
+      const custoFilamentoMesa = (pesoG / 1000) * precoKg;
       const tempoTotalHoras = horas + (minutos / 60);
-      const custoTempo = tempoTotalHoras * custoHora;
-      const subtotalBase = custoFilamento + custoTempo + extras;
-      const valorFalha = subtotalBase * (taxaFalhaPct / 100);
-      const custoTotal = subtotalBase + valorFalha;
-      const lucro = custoTotal * (margemPct / 100);
-      const precoVenda = custoTotal + lucro;
+      const custoTempoMesa = tempoTotalHoras * custoHora;
+      const subtotalMesa = custoFilamentoMesa + custoTempoMesa + extrasMesa;
+      const valorFalhaMesa = subtotalMesa * (taxaFalhaPct / 100);
+      const custoTotalMesa = subtotalMesa + valorFalhaMesa;
+
+      // Divide pela quantidade por mesa e multiplica pelo total de itens
+      const custoUnitario = custoTotalMesa / itensPorMesa;
+      const custoTotalPedido = custoUnitario * itensTotal;
+
+      const filamentoTotal = custoFilamentoMesa * fatorQuantidade;
+      const tempoTotal = custoTempoMesa * fatorQuantidade;
+      const extrasFalhaTotal = (extrasMesa + valorFalhaMesa) * fatorQuantidade;
+
+      const lucro = custoTotalPedido * (margemPct / 100);
+      const precoVenda = custoTotalPedido + lucro;
+      const precoVendaUnitario = precoVenda / itensTotal;
 
       ultimoPrecoCalculado = precoVenda;
 
-      document.getElementById('resFilamento').innerText = fmtEur(custoFilamento);
-      document.getElementById('resTempo').innerText = fmtEur(custoTempo);
-      document.getElementById('resExtrasFalha').innerText = fmtEur(extras + valorFalha);
-      document.getElementById('resCustoTotal').innerText = fmtEur(custoTotal);
+      document.getElementById('resFilamento').innerText = fmtEur(filamentoTotal);
+      document.getElementById('resTempo').innerText = fmtEur(tempoTotal);
+      document.getElementById('resExtrasFalha').innerText = fmtEur(extrasFalhaTotal);
+      document.getElementById('resCustoUnit').innerText = fmtEur(custoUnitario);
+      document.getElementById('resCustoTotal').innerText = fmtEur(custoTotalPedido);
       document.getElementById('resLucro').innerText = fmtEur(lucro);
       document.getElementById('resPrecoVenda').innerText = fmtEur(precoVenda);
+      document.getElementById('resPrecoUnit').innerText =
+        itensTotal > 1 ? `(${fmtEur(precoVendaUnitario)} por unidade)` : '';
     }
 
     function limparCalculadora() {
       document.getElementById('calcNomePeca').value = '';
+      document.getElementById('calcItensMesa').value = '1';
+      document.getElementById('calcItensTotal').value = '1';
       document.getElementById('calcPeso').value = '';
       document.getElementById('calcHoras').value = '';
       document.getElementById('calcMinutos').value = '';
@@ -842,8 +885,11 @@
       }
       cancelarEdicaoVenda();
       const nomePeca = document.getElementById('calcNomePeca').value.trim();
+      const itensTotal = Math.max(1, parseInt(document.getElementById('calcItensTotal').value, 10) || 1);
       document.getElementById('vendaValor').value = ultimoPrecoCalculado.toFixed(2);
-      if (nomePeca) document.getElementById('vendaItem').value = nomePeca;
+      if (nomePeca) {
+        document.getElementById('vendaItem').value = itensTotal > 1 ? `${nomePeca} (${itensTotal}x)` : nomePeca;
+      }
       mudarSeparador('vendas');
       document.getElementById('vendaCliente').focus();
       mostrarToast('Valor transferido para Nova Venda ✓', 'success');
