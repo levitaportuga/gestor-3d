@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Gestor 3D</title>
+  <meta name="theme-color" content="#121212" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <style>
+    :root {
+      --bg: #121212;
+      --card: #1c1f24;
+      --card-alt: #252a32;
+      --border: #2e3540;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --orange: #ea862a;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      padding-bottom: 72px;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Roboto', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    /* CABEÇALHO */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .cloud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .cloud-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+    .cloud-dot.ok { background: var(--success); box-shadow: 0 0 6px var(--success); }
+    .cloud-dot.syncing { background: var(--warning); box-shadow: 0 0 6px var(--warning); }
+    .cloud-dot.err { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+
+    /* SEPARADORES */
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .nav-tab {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 10px 6px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .nav-tab.active {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tab-section { display: none; }
+    .tab-section.active { display: block; }
+
+    /* CARTÕES */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .card.editing-mode {
+      border: 2px solid var(--warning);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    h2, h3 {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    /* INPUTS E GRELHAS */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      margin-bottom: 11px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    input[type="date"],
+    input[type="password"],
+    input[type="url"],
+    select {
+      width: 100%;
+      padding: 11px 12px;
+      background: var(--card-alt);
+      border: 1px solid #394250;
+      color: var(--text);
+      border-radius: 9px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    /* BOTÕES */
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.08s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-accent { background: var(--accent-dark); }
+    .btn-orange { background: var(--orange); color: #121212; }
+    .btn-success { background: #15803d; border: 1px solid var(--success); }
+    .btn-dark { background: var(--card-alt); border: 1px solid var(--border); color: var(--text); }
+    .btn-mini {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    /* RESULTADO DA CALCULADORA */
+    .result-box {
+      background: #141c24;
+      border: 1px solid #264156;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 6px;
+      margin-bottom: 12px;
+    }
+
+    .result-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: var(--muted);
+      padding: 4px 0;
+    }
+
+    .result-line strong { color: var(--text); }
+
+    .result-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .result-total span {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .result-total strong {
+      font-size: 1.65rem;
+      color: var(--orange);
+    }
+
+    /* RESUMO DE VENDAS */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .kpi-box {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px;
+      text-align: center;
+    }
+
+    .kpi-box small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .kpi-box strong {
+      display: block;
+      font-size: 1.25rem;
+      margin-top: 4px;
+    }
+
+    /* CHECKBOX PAGO */
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--success);
+      margin: 0;
+    }
+
+    /* FILTROS DE VENDAS */
+    .filter-pills {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .filter-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .filter-pill.active {
+      background: var(--card-alt);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* LISTA DE VENDAS */
+    .sale-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--warning);
+      border-radius: 12px;
+      padding: 13px;
+      margin-bottom: 10px;
+    }
+
+    .sale-card.paid {
+      border-left-color: var(--success);
+    }
+
+    .sale-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .sale-client {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .sale-item {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .sale-price {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .sale-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      gap: 8px;
+    }
+
+    .sale-date {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .sale-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-btn {
+      padding: 6px 11px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--warning);
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--warning);
+    }
+
+    .status-btn.paid {
+      border-color: var(--success);
+      background: rgba(34, 197, 94, 0.16);
+      color: var(--success);
+    }
+
+    .icon-action {
+      background: transparent;
+      border: none;
+      font-size: 1rem;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    /* BACKUPS */
+    .backup-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      margin-top: 8px;
+      font-size: 0.85rem;
+    }
+
+    .backup-item button {
+      background: var(--accent-dark);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 7px 11px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #1f242c;
+      color: #fff;
+      padding: 11px 18px;
+      border-radius: 24px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      z-index: 9999;
+      opacity: 0;
+      border: 1px solid var(--accent);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      transition: all 0.28s ease;
+      pointer-events: none;
+      max-width: 90%;
+      text-align: center;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    .toast.success { border-color: var(--success); color: #dcfce7; }
+    .toast.warning { border-color: var(--warning); color: #fef3c7; }
+    .toast.error { border-color: var(--danger); color: #fee2e2; }
+  </style>
+</head>
+<body>
+
+  <!-- CABEÇALHO -->
+  <header class="app-header">
+    <h1 class="app-title">Gestor 3D</h1>
+    <button class="cloud-pill" onclick="mudarSeparador('dados')" title="Estado do Google Drive">
+      <span class="cloud-dot" id="cloudDot"></span>
+      <span id="cloudLabel">Offline</span>
+    </button>
+  </header>
+
+  <!-- NAVEGAÇÃO -->
+  <nav class="nav-tabs">
+    <button class="nav-tab active" id="tabBtn_calc" onclick="mudarSeparador('calc')">Calculadora</button>
+    <button class="nav-tab" id="tabBtn_vendas" onclick="mudarSeparador('vendas')">Vendas</button>
+    <button class="nav-tab" id="tabBtn_dados" onclick="mudarSeparador('dados')">Drive</button>
+  </nav>
+
+  <!-- ==================== SEPARADOR 1: CALCULADORA 3D ==================== -->
+  <section id="tab_calc" class="tab-section active">
+    <div class="card">
+      <div class="card-header">
+        <h3>Calcular Preço da Peça</h3>
+        <button class="btn-mini" onclick="guardarPadroes()">Guardar Padrão</button>
+      </div>
+
+      <div class="field">
+        <label for="calcNomePeca">Nome da Peça (opcional)</label>
+        <input type="text" id="calcNomePeca" placeholder="Ex: Suporte fones, Vaso geométrico" />
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="calcPeso">Peso da Peça (g)</label>
+          <input type="number" id="calcPeso" placeholder="Ex: 85" step="0.1" inputmode="decimal" oninput="calcularPreco()" />
+        </div>
+        <div class="field">
+          <label for="calcPrecoKg">Filamento (€/kg) *</label>
+          <input type="number" id="calcPrecoKg" step="0.01" inputmode="decimal" oninput="calcularPreco()" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="calcHoras">Tempo: Horas</label>
+          <input type="number" id="calcHoras" placeholder="0" step="1" min="0" inputmode="numeric" oninput="calcularPreco()" />
+        </div>
+        <div class="field">
+          <label for="calcMinutos">Tempo: Minutos</label>
+          <input type="number" id="calcMinutos" placeholder="0" step="1" min="0" max="59" inputmode="numeric" oninput="calcularPreco()" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="calcCustoHora">Custo/Hora (€) *</label>
+          <input type="number" id="calcCustoHora" step="0.01" inputmode="decimal" oninput="calcularPreco()" />
+        </div>
+        <div class="field">
+          <label for="calcExtras">Custos Extras (€)</label>
+          <input type="number" id="calcExtras" placeholder="0.00" step="0.01" inputmode="decimal" oninput="calcularPreco()" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="calcFalha">Taxa de Falha (%) *</label>
+          <input type="number" id="calcFalha" step="1" inputmode="decimal" oninput="calcularPreco()" />
+        </div>
+        <div class="field">
+          <label for="calcMargem">Margem de Lucro (%) *</label>
+          <input type="number" id="calcMargem" step="1" inputmode="decimal" oninput="calcularPreco()" />
+        </div>
+      </div>
+
+      <small style="display:block; color:var(--muted); font-size:0.75rem; margin-bottom:10px;">
+        * Campos marcados com asterisco ficam gravados ao tocar em "Guardar Padrão", mas pode alterá-los livremente a qualquer momento.
+      </small>
+
+      <!-- RESULTADO EM TEMPO REAL -->
+      <div class="result-box">
+        <div class="result-line">
+          <span>Filamento:</span>
+          <strong id="resFilamento">€ 0.00</strong>
+        </div>
+        <div class="result-line">
+          <span>Tempo / Energia:</span>
+          <strong id="resTempo">€ 0.00</strong>
+        </div>
+        <div class="result-line">
+          <span>Extras + Taxa de Falha:</span>
+          <strong id="resExtrasFalha">€ 0.00</strong>
+        </div>
+        <div class="result-line">
+          <span>Custo Total:</span>
+          <strong id="resCustoTotal">€ 0.00</strong>
+        </div>
+        <div class="result-line">
+          <span>Lucro Estimado:</span>
+          <strong style="color: var(--success);" id="resLucro">€ 0.00</strong>
+        </div>
+        <div class="result-total">
+          <span>PREÇO DE VENDA</span>
+          <strong id="resPrecoVenda">€ 0.00</strong>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-dark" style="flex:0.45;" onclick="limparCalculadora()">Limpar</button>
+        <button class="btn btn-orange" style="flex:1;" onclick="enviarParaVenda()">Enviar para Nova Venda</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SEPARADOR 2: VENDAS ==================== -->
+  <section id="tab_vendas" class="tab-section">
+    <!-- PAINEL DE RESUMO -->
+    <div class="card">
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <small>A Receber (Pendente)</small>
+          <strong style="color: var(--warning);" id="kpiPendente">€ 0.00</strong>
+        </div>
+        <div class="kpi-box">
+          <small>Recebido (Pago)</small>
+          <strong style="color: var(--success);" id="kpiPago">€ 0.00</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- FORMULÁRIO DE VENDA -->
+    <div class="card" id="cardVendaForm">
+      <div class="card-header">
+        <h3 id="tituloVendaForm">Nova Venda</h3>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="vendaData">Data</label>
+          <input type="date" id="vendaData" />
+        </div>
+        <div class="field">
+          <label for="vendaValor">Valor (€)</label>
+          <input type="number" id="vendaValor" placeholder="0.00" step="0.01" inputmode="decimal" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="vendaCliente">Nome do Cliente</label>
+        <input type="text" id="vendaCliente" placeholder="Ex: João Silva" />
+      </div>
+
+      <div class="field">
+        <label for="vendaItem">Item Impresso</label>
+        <input type="text" id="vendaItem" placeholder="Ex: Suporte de comando PS5" />
+      </div>
+
+      <label class="check-row" for="vendaPago">
+        <input type="checkbox" id="vendaPago" />
+        <span><strong>Já foi pago</strong></span>
+      </label>
+
+      <button class="btn btn-accent" id="btnGuardarVenda" onclick="guardarVenda()">Registar Venda</button>
+      <button class="btn btn-dark" id="btnCancelarVenda" style="display:none; margin-top:8px;" onclick="cancelarEdicaoVenda()">Cancelar Edição</button>
+    </div>
+
+    <!-- FILTROS E LISTA -->
+    <div class="filter-pills">
+      <button class="filter-pill active" id="flt_todos" onclick="definirFiltro('todos')">Todas</button>
+      <button class="filter-pill" id="flt_pendentes" onclick="definirFiltro('pendentes')">Pendentes</button>
+      <button class="filter-pill" id="flt_pagos" onclick="definirFiltro('pagos')">Pagas</button>
+    </div>
+
+    <div class="field">
+      <input type="text" id="pesquisaVenda" placeholder="Pesquisar por cliente ou item..." oninput="renderizarVendas()" />
+    </div>
+
+    <div id="listaVendas"></div>
+  </section>
+
+  <!-- ==================== SEPARADOR 3: GOOGLE DRIVE & DADOS ==================== -->
+  <section id="tab_dados" class="tab-section">
+    <div class="card">
+      <div class="card-header">
+        <h3>Sincronização Google Drive</h3>
+      </div>
+      <p id="driveStatusTexto" style="font-size:0.88rem; color:var(--muted); margin-top:0;">
+        Google Drive não configurado.
+      </p>
+      <div class="btn-row">
+        <button class="btn btn-accent" onclick="sincronizarDrive(false)">Sincronizar</button>
+        <button class="btn btn-success" onclick="criarBackupDrive()">Criar Backup</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>Restaurar Backup do Drive</h3>
+      </div>
+      <p style="font-size:0.84rem; color:var(--muted); margin-top:0;">
+        Liste as cópias de segurança guardadas na pasta Gestor 3D no seu Google Drive.
+      </p>
+      <button class="btn btn-orange" onclick="listarBackupsDrive()">Listar Backups Disponíveis</button>
+      <div id="listaBackupsDrive" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>Exportar Vendas (Excel / CSV)</h3>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-success" onclick="exportarCSV('drive')">Guardar no Drive</button>
+        <button class="btn btn-dark" onclick="exportarCSV('local')">Descarregar CSV</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>Configurar Ligação ao Drive</h3>
+      </div>
+      <div class="field">
+        <label for="driveUrlInput">URL do Google Apps Script</label>
+        <input type="url" id="driveUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="field">
+        <label for="drivePassInput">Senha Secreta</label>
+        <input type="password" id="drivePassInput" placeholder="Ex: Gestor3D2026" />
+      </div>
+      <button class="btn btn-accent" onclick="guardarConfigDrive()">Guardar Ligação e Sincronizar</button>
+    </div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // === ESTADO E CONFIGURAÇÃO PADRÃO ===
+    const PADROES_INICIAIS = {
+      precoKg: 20,
+      custoHora: 0.50,
+      taxaFalha: 10,
+      margemLucro: 100
+    };
+
+    let bd_vendas = JSON.parse(localStorage.getItem('g3d_vendas') || '[]');
+    let bd_padroes = Object.assign({}, PADROES_INICIAIS, JSON.parse(localStorage.getItem('g3d_padroes') || '{}'));
+    let g3d_updated = parseInt(localStorage.getItem('g3d_updated') || '0', 10);
+    let driveUrl = localStorage.getItem('g3d_drive_url') || '';
+    let drivePass = localStorage.getItem('g3d_drive_pass') || '';
+
+    let filtroAtual = 'todos';
+    let idEmEdicao = null;
+    let ultimoPrecoCalculado = 0;
+    let toastTimer = null;
+
+    // === INICIALIZAÇÃO ===
+    function iniciarApp() {
+      document.getElementById('vendaData').value = new Date().toISOString().split('T')[0];
+      document.getElementById('driveUrlInput').value = driveUrl;
+      document.getElementById('drivePassInput').value = drivePass;
+
+      aplicarPadroesNaCalculadora();
+      calcularPreco();
+      renderizarVendas();
+
+      if (driveUrl && drivePass) {
+        sincronizarDrive(true);
+      } else {
+        definirStatusDrive('Não configurado', 'off');
+      }
+    }
+
+    // === UTILITÁRIOS ===
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&').replace(/</g, '<')
+        .replace(/>/g, '>').replace(/"/g, '"');
+    }
+
+    function fmtEur(val) {
+      return '€ ' + Number(val || 0).toFixed(2);
+    }
+
+    function formatarDataPT(dataStr) {
+      if (!dataStr) return '';
+      const d = new Date(dataStr + 'T12:00:00');
+      return d.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function mostrarToast(msg, tipo = 'success') {
+      const el = document.getElementById('toast');
+      el.innerText = msg;
+      el.className = 'toast show ' + tipo;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    function mudarSeparador(nome) {
+      ['calc', 'vendas', 'dados'].forEach(s => {
+        document.getElementById('tab_' + s).classList.toggle('active', s === nome);
+        document.getElementById('tabBtn_' + s).classList.toggle('active', s === nome);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // === CALCULADORA 3D ===
+    function aplicarPadroesNaCalculadora() {
+      document.getElementById('calcPrecoKg').value = bd_padroes.precoKg;
+      document.getElementById('calcCustoHora').value = bd_padroes.custoHora;
+      document.getElementById('calcFalha').value = bd_padroes.taxaFalha;
+      document.getElementById('calcMargem').value = bd_padroes.margemLucro;
+    }
+
+    function guardarPadroes() {
+      const precoKg = parseFloat(document.getElementById('calcPrecoKg').value);
+      const custoHora = parseFloat(document.getElementById('calcCustoHora').value);
+      const taxaFalha = parseFloat(document.getElementById('calcFalha').value);
+      const margemLucro = parseFloat(document.getElementById('calcMargem').value);
+
+      if (isNaN(precoKg) || isNaN(custoHora) || isNaN(taxaFalha) || isNaN(margemLucro)) {
+        mostrarToast('Preencha valores numéricos válidos.', 'warning');
+        return;
+      }
+
+      bd_padroes = {
+        precoKg: Math.max(0, precoKg),
+        custoHora: Math.max(0, custoHora),
+        taxaFalha: Math.max(0, taxaFalha),
+        margemLucro: Math.max(0, margemLucro)
+      };
+
+      salvarLocalENuvem();
+      mostrarToast('Valores padrão guardados ✓', 'success');
+    }
+
+    function calcularPreco() {
+      const pesoG = Math.max(0, parseFloat(document.getElementById('calcPeso').value) || 0);
+      const precoKg = Math.max(0, parseFloat(document.getElementById('calcPrecoKg').value) || 0);
+      const horas = Math.max(0, parseFloat(document.getElementById('calcHoras').value) || 0);
+      const minutos = Math.max(0, parseFloat(document.getElementById('calcMinutos').value) || 0);
+      const custoHora = Math.max(0, parseFloat(document.getElementById('calcCustoHora').value) || 0);
+      const extras = Math.max(0, parseFloat(document.getElementById('calcExtras').value) || 0);
+      const taxaFalhaPct = Math.max(0, parseFloat(document.getElementById('calcFalha').value) || 0);
+      const margemPct = Math.max(0, parseFloat(document.getElementById('calcMargem').value) || 0);
+
+      const custoFilamento = (pesoG / 1000) * precoKg;
+      const tempoTotalHoras = horas + (minutos / 60);
+      const custoTempo = tempoTotalHoras * custoHora;
+      const subtotalBase = custoFilamento + custoTempo + extras;
+      const valorFalha = subtotalBase * (taxaFalhaPct / 100);
+      const custoTotal = subtotalBase + valorFalha;
+      const lucro = custoTotal * (margemPct / 100);
+      const precoVenda = custoTotal + lucro;
+
+      ultimoPrecoCalculado = precoVenda;
+
+      document.getElementById('resFilamento').innerText = fmtEur(custoFilamento);
+      document.getElementById('resTempo').innerText = fmtEur(custoTempo);
+      document.getElementById('resExtrasFalha').innerText = fmtEur(extras + valorFalha);
+      document.getElementById('resCustoTotal').innerText = fmtEur(custoTotal);
+      document.getElementById('resLucro').innerText = fmtEur(lucro);
+      document.getElementById('resPrecoVenda').innerText = fmtEur(precoVenda);
+    }
+
+    function limparCalculadora() {
+      document.getElementById('calcNomePeca').value = '';
+      document.getElementById('calcPeso').value = '';
+      document.getElementById('calcHoras').value = '';
+      document.getElementById('calcMinutos').value = '';
+      document.getElementById('calcExtras').value = '';
+      aplicarPadroesNaCalculadora();
+      calcularPreco();
+    }
+
+    function enviarParaVenda() {
+      if (ultimoPrecoCalculado <= 0) {
+        mostrarToast('Calcule primeiro o valor de uma peça.', 'warning');
+        return;
+      }
+      cancelarEdicaoVenda();
+      const nomePeca = document.getElementById('calcNomePeca').value.trim();
+      document.getElementById('vendaValor').value = ultimoPrecoCalculado.toFixed(2);
+      if (nomePeca) document.getElementById('vendaItem').value = nomePeca;
+      mudarSeparador('vendas');
+      document.getElementById('vendaCliente').focus();
+      mostrarToast('Valor transferido para Nova Venda ✓', 'success');
+    }
+
+    // === GESTÃO DE VENDAS ===
+    function guardarVenda() {
+      const data = document.getElementById('vendaData').value;
+      const cliente = document.getElementById('vendaCliente').value.trim();
+      const item = document.getElementById('vendaItem').value.trim();
+      const valor = parseFloat(document.getElementById('vendaValor').value);
+      const pago = document.getElementById('vendaPago').checked;
+
+      if (!data || !cliente || !item || isNaN(valor) || valor <= 0) {
+        mostrarToast('Preencha data, cliente, item e valor.', 'warning');
+        return;
+      }
+
+      if (idEmEdicao !== null) {
+        const idx = bd_vendas.findIndex(v => v.id === idEmEdicao);
+        if (idx !== -1) {
+          bd_vendas[idx] = { id: idEmEdicao, data, cliente, item, valor, pago };
+        }
+        cancelarEdicaoVenda();
+        mostrarToast('Venda atualizada ✓', 'success');
+      } else {
+        bd_vendas.push({
+          id: Date.now(),
+          data,
+          cliente,
+          item,
+          valor,
+          pago
+        });
+        document.getElementById('vendaCliente').value = '';
+        document.getElementById('vendaItem').value = '';
+        document.getElementById('vendaValor').value = '';
+        document.getElementById('vendaPago').checked = false;
+        mostrarToast('Venda registada ✓', 'success');
+      }
+
+      salvarLocalENuvem();
+    }
+
+    function editarVenda(id) {
+      const v = bd_vendas.find(x => x.id === id);
+      if (!v) return;
+
+      idEmEdicao = id;
+      document.getElementById('vendaData').value = v.data;
+      document.getElementById('vendaCliente').value = v.cliente;
+      document.getElementById('vendaItem').value = v.item;
+      document.getElementById('vendaValor').value = v.valor;
+      document.getElementById('vendaPago').checked = !!v.pago;
+
+      document.getElementById('tituloVendaForm').innerText = 'Editar Venda';
+      document.getElementById('btnGuardarVenda').innerText = 'Atualizar Venda';
+      document.getElementById('btnCancelarVenda').style.display = 'block';
+      document.getElementById('cardVendaForm').classList.add('editing-mode');
+      document.getElementById('cardVendaForm').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelarEdicaoVenda() {
+      idEmEdicao = null;
+      document.getElementById('vendaData').value = new Date().toISOString().split('T')[0];
+      document.getElementById('vendaCliente').value = '';
+      document.getElementById('vendaItem').value = '';
+      document.getElementById('vendaValor').value = '';
+      document.getElementById('vendaPago').checked = false;
+
+      document.getElementById('tituloVendaForm').innerText = 'Nova Venda';
+      document.getElementById('btnGuardarVenda').innerText = 'Registar Venda';
+      document.getElementById('btnCancelarVenda').style.display = 'none';
+      document.getElementById('cardVendaForm').classList.remove('editing-mode');
+    }
+
+    function alternarPago(id) {
+      const v = bd_vendas.find(x => x.id === id);
+      if (!v) return;
+      v.pago = !v.pago;
+      salvarLocalENuvem();
+      mostrarToast(v.pago ? 'Marcada como Paga ✓' : 'Marcada como Pendente', v.pago ? 'success' : 'warning');
+    }
+
+    function apagarVenda(id) {
+      if (!confirm('Tem certeza que deseja apagar esta venda?')) return;
+      if (idEmEdicao === id) cancelarEdicaoVenda();
+      bd_vendas = bd_vendas.filter(v => v.id !== id);
+      salvarLocalENuvem();
+      mostrarToast('Venda apagada.', 'warning');
+    }
+
+    function definirFiltro(f) {
+      filtroAtual = f;
+      ['todos', 'pendentes', 'pagos'].forEach(k => {
+        document.getElementById('flt_' + k).classList.toggle('active', k === f);
+      });
+      renderizarVendas();
+    }
+
+    function renderizarVendas() {
+      let totalPendente = 0;
+      let totalPago = 0;
+
+      bd_vendas.forEach(v => {
+        if (v.pago) totalPago += v.valor;
+        else totalPendente += v.valor;
+      });
+
+      document.getElementById('kpiPendente').innerText = fmtEur(totalPendente);
+      document.getElementById('kpiPago').innerText = fmtEur(totalPago);
+
+      const busca = document.getElementById('pesquisaVenda').value.trim().toLowerCase();
+      const filtradas = bd_vendas
+        .filter(v => {
+          if (filtroAtual === 'pendentes' && v.pago) return false;
+          if (filtroAtual === 'pagos' && !v.pago) return false;
+          if (busca) {
+            const texto = (v.cliente + ' ' + v.item).toLowerCase();
+            if (!texto.includes(busca)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => (b.data || '').localeCompare(a.data || '') || b.id - a.id);
+
+      const listaEl = document.getElementById('listaVendas');
+      if (filtradas.length === 0) {
+        listaEl.innerHTML = '<p style="text-align:center; color:var(--muted); font-size:0.9rem;">Nenhuma venda encontrada.</p>';
+        return;
+      }
+
+      listaEl.innerHTML = filtradas.map(v => `
+        <div class="sale-card ${v.pago ? 'paid' : ''}">
+          <div class="sale-top">
+            <div>
+              <div class="sale-client">${escapeHtml(v.cliente)}</div>
+              <div class="sale-item">${escapeHtml(v.item)}</div>
+            </div>
+            <div class="sale-price">${fmtEur(v.valor)}</div>
+          </div>
+          <div class="sale-footer">
+            <span class="sale-date">${formatarDataPT(v.data)}</span>
+            <div class="sale-actions">
+              <button class="status-btn ${v.pago ? 'paid' : ''}" onclick="alternarPago(${v.id})">
+                ${v.pago ? 'Pago ✓' : 'Pendente'}
+              </button>
+              <button class="icon-action" style="color:var(--accent);" onclick="editarVenda(${v.id})" title="Editar">✎</button>
+              <button class="icon-action" style="color:var(--danger);" onclick="apagarVenda(${v.id})" title="Apagar">✕</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // === PERSISTÊNCIA E GOOGLE DRIVE ===
+    function salvarLocalENuvem() {
+      g3d_updated = Date.now();
+      localStorage.setItem('g3d_vendas', JSON.stringify(bd_vendas));
+      localStorage.setItem('g3d_padroes', JSON.stringify(bd_padroes));
+      localStorage.setItem('g3d_updated', String(g3d_updated));
+      renderizarVendas();
+      if (driveUrl && drivePass) {
+        enviarParaDrive('sync', true);
+      }
+    }
+
+    function definirStatusDrive(texto, estado = 'off') {
+      const dot = document.getElementById('cloudDot');
+      const label = document.getElementById('cloudLabel');
+      const full = document.getElementById('driveStatusTexto');
+
+      dot.className = 'cloud-dot';
+      if (estado === 'ok') { dot.classList.add('ok'); label.innerText = 'Online'; }
+      else if (estado === 'syncing') { dot.classList.add('syncing'); label.innerText = 'A ligar...'; }
+      else if (estado === 'err') { dot.classList.add('err'); label.innerText = 'Offline'; }
+      else { label.innerText = 'Drive'; }
+
+      full.innerText = texto;
+    }
+
+    function guardarConfigDrive() {
+      driveUrl = document.getElementById('driveUrlInput').value.trim();
+      drivePass = document.getElementById('drivePassInput').value.trim();
+      if (!driveUrl || !drivePass) {
+        mostrarToast('Preencha o URL e a Senha Secreta.', 'warning');
+        return;
+      }
+      localStorage.setItem('g3d_drive_url', driveUrl);
+      localStorage.setItem('g3d_drive_pass', drivePass);
+      sincronizarDrive(false);
+    }
+
+    function montarPacoteDados() {
+      return {
+        vendas: bd_vendas,
+        padroes: bd_padroes,
+        updatedAt: g3d_updated
+      };
+    }
+
+    async function enviarParaDrive(acao = 'sync', silencioso = true) {
+      if (!driveUrl || !drivePass) {
+        if (!silencioso) mostrarToast('Configure primeiro o Google Drive.', 'warning');
+        return;
+      }
+
+      definirStatusDrive(acao === 'backup' ? 'A criar backup no Drive...' : 'A sincronizar...', 'syncing');
+      try {
+        const resp = await fetch(driveUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+          body: JSON.stringify({
+            senha: drivePass,
+            acao: acao,
+            dados: montarPacoteDados()
+          })
+        });
+        const json = await resp.json();
+        if (!json.ok) throw new Error(json.erro || 'Erro desconhecido');
+
+        if (acao === 'backup') {
+          definirStatusDrive(json.mensagem, 'ok');
+          mostrarToast(json.mensagem + ' ✓', 'success');
+        } else {
+          definirStatusDrive('Sincronizado com o Google Drive ✓', 'ok');
+          if (!silencioso) mostrarToast('Sincronizado com o Drive ✓', 'success');
+        }
+      } catch (e) {
+        definirStatusDrive('Sem ligação ao Drive (modo offline)', 'err');
+        if (!silencioso) mostrarToast('Erro ao ligar ao Drive: ' + e.message, 'error');
+      }
+    }
+
+    async function sincronizarDrive(silencioso = false) {
+      if (!driveUrl || !drivePass) {
+        if (!silencioso) mostrarToast('Configure o URL e a Senha abaixo.', 'warning');
+        return;
+      }
+
+      definirStatusDrive('A sincronizar com o Drive...', 'syncing');
+      try {
+        const url = driveUrl + '?senha=' + encodeURIComponent(drivePass) + '&t=' + Date.now();
+        const resp = await fetch(url);
+        const json = await resp.json();
+        if (!json.ok) throw new Error(json.erro || 'Erro de autenticação');
+
+        if (json.dados) {
+          const remotoUpdated = parseInt(json.dados.updatedAt || '0', 10);
+          const remotoTemDados = Array.isArray(json.dados.vendas) && json.dados.vendas.length > 0;
+
+          if (remotoUpdated > g3d_updated || (bd_vendas.length === 0 && remotoTemDados)) {
+            bd_vendas = json.dados.vendas || [];
+            if (json.dados.padroes) {
+              bd_padroes = Object.assign({}, PADROES_INICIAIS, json.dados.padroes);
+              aplicarPadroesNaCalculadora();
+              calcularPreco();
+            }
+            g3d_updated = remotoUpdated || Date.now();
+            localStorage.setItem('g3d_vendas', JSON.stringify(bd_vendas));
+            localStorage.setItem('g3d_padroes', JSON.stringify(bd_padroes));
+            localStorage.setItem('g3d_updated', String(g3d_updated));
+            renderizarVendas();
+            definirStatusDrive('Dados atualizados a partir do Drive ✓', 'ok');
+            if (!silencioso) mostrarToast('Dados atualizados do Drive ✓', 'success');
+          } else if (g3d_updated > remotoUpdated) {
+            await enviarParaDrive('sync', silencioso);
+          } else {
+            definirStatusDrive('Tudo sincronizado ✓', 'ok');
+            if (!silencioso) mostrarToast('Tudo já está sincronizado ✓', 'success');
+          }
+        } else {
+          if (bd_vendas.length > 0) {
+            if (g3d_updated === 0) {
+              g3d_updated = Date.now();
+              localStorage.setItem('g3d_updated', String(g3d_updated));
+            }
+            await enviarParaDrive('sync', silencioso);
+          } else {
+            definirStatusDrive('Ligado ao Drive (sem vendas ainda) ✓', 'ok');
+            if (!silencioso) mostrarToast('Ligado ao Google Drive ✓', 'success');
+          }
+        }
+      } catch (e) {
+        definirStatusDrive('Sem ligação ao Drive (modo offline)', 'err');
+        if (!silencioso) mostrarToast('Não foi possível sincronizar.', 'error');
+      }
+    }
+
+    function criarBackupDrive() {
+      enviarParaDrive('backup', false);
+    }
+
+    async function listarBackupsDrive() {
+      if (!driveUrl || !drivePass) {
+        mostrarToast('Configure primeiro o Google Drive.', 'warning');
+        return;
+      }
+      const container = document.getElementById('listaBackupsDrive');
+      container.innerHTML = '<small style="color:var(--warning);">A procurar backups no Drive...</small>';
+
+      try {
+        const url = driveUrl + '?senha=' + encodeURIComponent(drivePass) + '&acao=listar_backups&t=' + Date.now();
+        const resp = await fetch(url);
+        const json = await resp.json();
+        if (!json.ok) throw new Error(json.erro || 'Erro ao listar');
+
+        if (!json.backups || json.backups.length === 0) {
+          container.innerHTML = '<small style="color:var(--muted);">Nenhum backup encontrado na pasta Gestor 3D.</small>';
+          return;
+        }
+
+        container.innerHTML = json.backups.map(b => `
+          <div class="backup-item">
+            <div>
+              <strong>${escapeHtml(b.nome)}</strong><br />
+              <small style="color:var(--muted);">${escapeHtml(b.data)}</small>
+            </div>
+            <button onclick="restaurarBackupDrive('${escapeHtml(b.id)}', '${escapeHtml(b.nome)}')">Restaurar</button>
+          </div>
+        `).join('');
+      } catch (e) {
+        container.innerHTML = '';
+        mostrarToast('Erro ao listar backups: ' + e.message, 'error');
+      }
+    }
+
+    async function restaurarBackupDrive(idArquivo, nomeArquivo) {
+      if (!confirm("Substituir os dados atuais pelo backup '" + nomeArquivo + "'?")) return;
+      mostrarToast('A restaurar backup...', 'warning');
+      try {
+        const url = driveUrl + '?senha=' + encodeURIComponent(drivePass) + '&acao=ler_backup&id=' + encodeURIComponent(idArquivo) + '&t=' + Date.now();
+        const resp = await fetch(url);
+        const json = await resp.json();
+        if (!json.ok || !json.dados) throw new Error(json.erro || 'Backup inválido');
+
+        bd_vendas = json.dados.vendas || [];
+        if (json.dados.padroes) {
+          bd_padroes = Object.assign({}, PADROES_INICIAIS, json.dados.padroes);
+          aplicarPadroesNaCalculadora();
+          calcularPreco();
+        }
+        salvarLocalENuvem();
+        mostrarToast('Backup restaurado com sucesso ✓', 'success');
+      } catch (e) {
+        mostrarToast('Erro ao restaurar: ' + e.message, 'error');
+      }
+    }
+
+    // === EXPORTAR CSV ===
+    async function exportarCSV(destino) {
+      if (bd_vendas.length === 0) {
+        mostrarToast('Sem vendas para exportar.', 'warning');
+        return;
+      }
+
+      const ordenadas = [...bd_vendas].sort((a, b) => (a.data || '').localeCompare(b.data || ''));
+      const linhas = ['Data;Cliente;Item;Valor (EUR);Estado'];
+      ordenadas.forEach(v => {
+        const cli = String(v.cliente || '').replace(/;/g, ',');
+        const it = String(v.item || '').replace(/;/g, ',');
+        const val = Number(v.valor || 0).toFixed(2).replace('.', ',');
+        const est = v.pago ? 'Pago' : 'Pendente';
+        linhas.push(`${v.data};${cli};${it};${val};${est}`);
+      });
+
+      const csv = linhas.join('\r\n');
+      const nomeArquivo = 'gestor_3d_vendas_' + new Date().toISOString().split('T')[0] + '.csv';
+
+      if (destino === 'drive') {
+        if (!driveUrl || !drivePass) {
+          mostrarToast('Configure primeiro o Google Drive.', 'warning');
+          return;
+        }
+        mostrarToast('A guardar CSV no Drive...', 'warning');
+        try {
+          const resp = await fetch(driveUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+            body: JSON.stringify({ senha: drivePass, acao: 'csv', nomeArquivo, conteudoCsv: csv })
+          });
+          const json = await resp.json();
+          if (!json.ok) throw new Error(json.erro || 'Erro ao guardar CSV');
+          mostrarToast(json.mensagem + ' ✓', 'success');
+        } catch (e) {
+          mostrarToast('Erro ao guardar CSV: ' + e.message, 'error');
+        }
+      } else {
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = nomeArquivo;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        mostrarToast('Ficheiro CSV descarregado ✓', 'success');
+      }
+    }
+
+    iniciarApp();
+  </script>
+</body>
+</html>
