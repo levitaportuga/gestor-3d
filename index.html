@@ -177,6 +177,11 @@
       border-color: var(--accent);
     }
 
+    select option {
+      background: var(--card-alt);
+      color: var(--text);
+    }
+
     /* BOTÕES */
     .btn {
       width: 100%;
@@ -211,7 +216,7 @@
       gap: 10px;
     }
 
-    /* RESULTADO DA CALCULADORA */
+    /* RESULTADO DA CALCULADORA E VENDA */
     .result-box {
       background: #141c24;
       border: 1px solid #264156;
@@ -362,6 +367,20 @@
       font-size: 0.9rem;
       color: var(--muted);
       margin-top: 2px;
+    }
+
+    .sale-details {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 5px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+    }
+
+    .sale-profit-tag {
+      color: var(--success);
+      font-weight: 600;
     }
 
     .sale-price {
@@ -621,15 +640,9 @@
         <h3 id="tituloVendaForm">Nova Venda</h3>
       </div>
 
-      <div class="grid-2">
-        <div class="field">
-          <label for="vendaData">Data</label>
-          <input type="date" id="vendaData" />
-        </div>
-        <div class="field">
-          <label for="vendaValor">Valor (€)</label>
-          <input type="number" id="vendaValor" placeholder="0.00" step="0.01" inputmode="decimal" />
-        </div>
+      <div class="field">
+        <label for="vendaData">Data</label>
+        <input type="date" id="vendaData" />
       </div>
 
       <div class="field">
@@ -640,6 +653,48 @@
       <div class="field">
         <label for="vendaItem">Item Impresso</label>
         <input type="text" id="vendaItem" placeholder="Ex: Suporte de comando PS5" />
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="vendaQtd">Qtd. Itens Impressos</label>
+          <input type="number" id="vendaQtd" value="1" min="1" step="1" inputmode="numeric" oninput="calcularTotalVenda()" />
+        </div>
+        <div class="field">
+          <label for="vendaPrecoUnit">Preço Unitário (€)</label>
+          <input type="number" id="vendaPrecoUnit" placeholder="0.00" step="0.01" inputmode="decimal" oninput="calcularTotalVenda()" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="vendaLucroTipo">Lucro do Vendedor</label>
+          <select id="vendaLucroTipo" onchange="aoMudarTipoLucro()">
+            <option value="nenhum">Sem acréscimo</option>
+            <option value="percentual">Porcentagem (%)</option>
+            <option value="fixo">Valor Fixo (€)</option>
+          </select>
+        </div>
+        <div class="field" id="boxVendaLucroValor" style="display:none;">
+          <label for="vendaLucroValor" id="labelVendaLucroValor">Valor (%)</label>
+          <input type="number" id="vendaLucroValor" placeholder="0" step="0.01" inputmode="decimal" oninput="calcularTotalVenda()" />
+        </div>
+      </div>
+
+      <!-- RESUMO DO VALOR DA VENDA -->
+      <div class="result-box" style="margin-top:2px;">
+        <div class="result-line">
+          <span>Subtotal (Qtd × Unitário):</span>
+          <strong id="vendaResumoSub">€ 0.00</strong>
+        </div>
+        <div class="result-line" id="vendaResumoLucroLinha" style="display:none;">
+          <span>Lucro do Vendedor:</span>
+          <strong style="color: var(--success);" id="vendaResumoLucro">+ € 0.00</strong>
+        </div>
+        <div class="result-total" style="margin-top:6px; padding-top:8px;">
+          <span>VALOR FINAL</span>
+          <strong id="vendaResumoTotal" style="font-size:1.4rem;">€ 0.00</strong>
+        </div>
       </div>
 
       <label class="check-row" for="vendaPago">
@@ -737,6 +792,7 @@
     let filtroAtual = 'todos';
     let idEmEdicao = null;
     let ultimoPrecoCalculado = 0;
+    let ultimoPrecoUnitCalculado = 0;
     let toastTimer = null;
 
     // === INICIALIZAÇÃO ===
@@ -747,6 +803,7 @@
 
       aplicarPadroesNaCalculadora();
       calcularPreco();
+      calcularTotalVenda();
       renderizarVendas();
 
       if (driveUrl && drivePass) {
@@ -854,6 +911,7 @@
       const precoVendaUnitario = precoVenda / itensTotal;
 
       ultimoPrecoCalculado = precoVenda;
+      ultimoPrecoUnitCalculado = precoVendaUnitario;
 
       document.getElementById('resFilamento').innerText = fmtEur(filamentoTotal);
       document.getElementById('resTempo').innerText = fmtEur(tempoTotal);
@@ -886,64 +944,139 @@
       cancelarEdicaoVenda();
       const nomePeca = document.getElementById('calcNomePeca').value.trim();
       const itensTotal = Math.max(1, parseInt(document.getElementById('calcItensTotal').value, 10) || 1);
-      document.getElementById('vendaValor').value = ultimoPrecoCalculado.toFixed(2);
-      if (nomePeca) {
-        document.getElementById('vendaItem').value = itensTotal > 1 ? `${nomePeca} (${itensTotal}x)` : nomePeca;
-      }
+
+      document.getElementById('vendaQtd').value = itensTotal;
+      document.getElementById('vendaPrecoUnit').value = ultimoPrecoUnitCalculado.toFixed(2);
+      if (nomePeca) document.getElementById('vendaItem').value = nomePeca;
+
+      calcularTotalVenda();
       mudarSeparador('vendas');
       document.getElementById('vendaCliente').focus();
-      mostrarToast('Valor transferido para Nova Venda ✓', 'success');
+      mostrarToast('Dados transferidos para Nova Venda ✓', 'success');
     }
 
     // === GESTÃO DE VENDAS ===
+    function aoMudarTipoLucro() {
+      const tipo = document.getElementById('vendaLucroTipo').value;
+      const box = document.getElementById('boxVendaLucroValor');
+      const lbl = document.getElementById('labelVendaLucroValor');
+
+      if (tipo === 'nenhum') {
+        box.style.display = 'none';
+        document.getElementById('vendaLucroValor').value = '';
+      } else {
+        box.style.display = 'block';
+        lbl.innerText = tipo === 'percentual' ? 'Acréscimo (%)' : 'Acréscimo (€)';
+      }
+      calcularTotalVenda();
+    }
+
+    function calcularTotalVenda() {
+      const qtd = Math.max(1, parseInt(document.getElementById('vendaQtd').value, 10) || 1);
+      const precoUnit = Math.max(0, parseFloat(document.getElementById('vendaPrecoUnit').value) || 0);
+      const lucroTipo = document.getElementById('vendaLucroTipo').value;
+      const lucroValor = Math.max(0, parseFloat(document.getElementById('vendaLucroValor').value) || 0);
+
+      const subtotal = qtd * precoUnit;
+      let lucroCalculado = 0;
+
+      if (lucroTipo === 'percentual') {
+        lucroCalculado = subtotal * (lucroValor / 100);
+      } else if (lucroTipo === 'fixo') {
+        lucroCalculado = lucroValor;
+      }
+
+      const valorTotal = subtotal + lucroCalculado;
+
+      document.getElementById('vendaResumoSub').innerText = fmtEur(subtotal);
+      const linhaLucro = document.getElementById('vendaResumoLucroLinha');
+      if (lucroTipo !== 'nenhum' && lucroCalculado > 0) {
+        linhaLucro.style.display = 'flex';
+        const sufixo = lucroTipo === 'percentual' ? ` (${lucroValor}%)` : '';
+        document.getElementById('vendaResumoLucro').innerText = `+ ${fmtEur(lucroCalculado)}${sufixo}`;
+      } else {
+        linhaLucro.style.display = 'none';
+      }
+      document.getElementById('vendaResumoTotal').innerText = fmtEur(valorTotal);
+
+      return { qtd, precoUnit, lucroTipo, lucroValor, lucroCalculado, valorTotal };
+    }
+
     function guardarVenda() {
       const data = document.getElementById('vendaData').value;
       const cliente = document.getElementById('vendaCliente').value.trim();
       const item = document.getElementById('vendaItem').value.trim();
-      const valor = parseFloat(document.getElementById('vendaValor').value);
       const pago = document.getElementById('vendaPago').checked;
 
-      if (!data || !cliente || !item || isNaN(valor) || valor <= 0) {
-        mostrarToast('Preencha data, cliente, item e valor.', 'warning');
+      const calc = calcularTotalVenda();
+
+      if (!data || !cliente || !item || calc.valorTotal <= 0) {
+        mostrarToast('Preencha data, cliente, item e preço unitário.', 'warning');
         return;
       }
 
+      const registo = {
+        id: idEmEdicao !== null ? idEmEdicao : Date.now(),
+        data,
+        cliente,
+        item,
+        qtd: calc.qtd,
+        precoUnit: calc.precoUnit,
+        lucroTipo: calc.lucroTipo,
+        lucroValor: calc.lucroValor,
+        lucroCalculado: calc.lucroCalculado,
+        valor: calc.valorTotal,
+        pago
+      };
+
       if (idEmEdicao !== null) {
         const idx = bd_vendas.findIndex(v => v.id === idEmEdicao);
-        if (idx !== -1) {
-          bd_vendas[idx] = { id: idEmEdicao, data, cliente, item, valor, pago };
-        }
+        if (idx !== -1) bd_vendas[idx] = registo;
         cancelarEdicaoVenda();
         mostrarToast('Venda atualizada ✓', 'success');
       } else {
-        bd_vendas.push({
-          id: Date.now(),
-          data,
-          cliente,
-          item,
-          valor,
-          pago
-        });
-        document.getElementById('vendaCliente').value = '';
-        document.getElementById('vendaItem').value = '';
-        document.getElementById('vendaValor').value = '';
-        document.getElementById('vendaPago').checked = false;
+        bd_vendas.push(registo);
+        limparFormVenda();
         mostrarToast('Venda registada ✓', 'success');
       }
 
       salvarLocalENuvem();
     }
 
+    function limparFormVenda() {
+      document.getElementById('vendaCliente').value = '';
+      document.getElementById('vendaItem').value = '';
+      document.getElementById('vendaQtd').value = '1';
+      document.getElementById('vendaPrecoUnit').value = '';
+      document.getElementById('vendaLucroTipo').value = 'nenhum';
+      document.getElementById('vendaLucroValor').value = '';
+      document.getElementById('boxVendaLucroValor').style.display = 'none';
+      document.getElementById('vendaPago').checked = false;
+      calcularTotalVenda();
+    }
+
     function editarVenda(id) {
       const v = bd_vendas.find(x => x.id === id);
       if (!v) return;
+
+      const qtd = v.qtd || 1;
+      const precoUnit = v.precoUnit !== undefined ? v.precoUnit : (v.valor / qtd);
+      const lucroTipo = v.lucroTipo || 'nenhum';
+      const lucroValor = v.lucroValor || 0;
 
       idEmEdicao = id;
       document.getElementById('vendaData').value = v.data;
       document.getElementById('vendaCliente').value = v.cliente;
       document.getElementById('vendaItem').value = v.item;
-      document.getElementById('vendaValor').value = v.valor;
+      document.getElementById('vendaQtd').value = qtd;
+      document.getElementById('vendaPrecoUnit').value = Number(precoUnit).toFixed(2);
+      document.getElementById('vendaLucroTipo').value = lucroTipo;
+      aoMudarTipoLucro();
+      if (lucroTipo !== 'nenhum') {
+        document.getElementById('vendaLucroValor').value = lucroValor;
+      }
       document.getElementById('vendaPago').checked = !!v.pago;
+      calcularTotalVenda();
 
       document.getElementById('tituloVendaForm').innerText = 'Editar Venda';
       document.getElementById('btnGuardarVenda').innerText = 'Atualizar Venda';
@@ -955,10 +1088,7 @@
     function cancelarEdicaoVenda() {
       idEmEdicao = null;
       document.getElementById('vendaData').value = new Date().toISOString().split('T')[0];
-      document.getElementById('vendaCliente').value = '';
-      document.getElementById('vendaItem').value = '';
-      document.getElementById('vendaValor').value = '';
-      document.getElementById('vendaPago').checked = false;
+      limparFormVenda();
 
       document.getElementById('tituloVendaForm').innerText = 'Nova Venda';
       document.getElementById('btnGuardarVenda').innerText = 'Registar Venda';
@@ -1021,27 +1151,42 @@
         return;
       }
 
-      listaEl.innerHTML = filtradas.map(v => `
-        <div class="sale-card ${v.pago ? 'paid' : ''}">
-          <div class="sale-top">
-            <div>
-              <div class="sale-client">${escapeHtml(v.cliente)}</div>
-              <div class="sale-item">${escapeHtml(v.item)}</div>
+      listaEl.innerHTML = filtradas.map(v => {
+        const qtd = v.qtd || 1;
+        const precoUnit = v.precoUnit !== undefined ? v.precoUnit : (v.valor / qtd);
+        const lucroCalc = v.lucroCalculado || 0;
+        let lucroTag = '';
+        if (lucroCalc > 0) {
+          const infoTipo = v.lucroTipo === 'percentual' ? ` (${v.lucroValor}%)` : '';
+          lucroTag = `<span class="sale-profit-tag">Vendedor: +${fmtEur(lucroCalc)}${infoTipo}</span>`;
+        }
+
+        return `
+          <div class="sale-card ${v.pago ? 'paid' : ''}">
+            <div class="sale-top">
+              <div>
+                <div class="sale-client">${escapeHtml(v.cliente)}</div>
+                <div class="sale-item">${escapeHtml(v.item)}</div>
+                <div class="sale-details">
+                  <span>Qtd: <strong>${qtd}x</strong> (${fmtEur(precoUnit)}/un)</span>
+                  ${lucroTag}
+                </div>
+              </div>
+              <div class="sale-price">${fmtEur(v.valor)}</div>
             </div>
-            <div class="sale-price">${fmtEur(v.valor)}</div>
-          </div>
-          <div class="sale-footer">
-            <span class="sale-date">${formatarDataPT(v.data)}</span>
-            <div class="sale-actions">
-              <button class="status-btn ${v.pago ? 'paid' : ''}" onclick="alternarPago(${v.id})">
-                ${v.pago ? 'Pago ✓' : 'Pendente'}
-              </button>
-              <button class="icon-action" style="color:var(--accent);" onclick="editarVenda(${v.id})" title="Editar">✎</button>
-              <button class="icon-action" style="color:var(--danger);" onclick="apagarVenda(${v.id})" title="Apagar">✕</button>
+            <div class="sale-footer">
+              <span class="sale-date">${formatarDataPT(v.data)}</span>
+              <div class="sale-actions">
+                <button class="status-btn ${v.pago ? 'paid' : ''}" onclick="alternarPago(${v.id})">
+                  ${v.pago ? 'Pago ✓' : 'Pendente'}
+                </button>
+                <button class="icon-action" style="color:var(--accent);" onclick="editarVenda(${v.id})" title="Editar">✎</button>
+                <button class="icon-action" style="color:var(--danger);" onclick="apagarVenda(${v.id})" title="Apagar">✕</button>
+              </div>
             </div>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     // === PERSISTÊNCIA E GOOGLE DRIVE ===
@@ -1246,13 +1391,18 @@
       }
 
       const ordenadas = [...bd_vendas].sort((a, b) => (a.data || '').localeCompare(b.data || ''));
-      const linhas = ['Data;Cliente;Item;Valor (EUR);Estado'];
+      const linhas = ['Data;Cliente;Item;Qtd;Preco Unit (EUR);Lucro Vendedor (EUR);Valor Total (EUR);Estado'];
       ordenadas.forEach(v => {
+        const qtd = v.qtd || 1;
+        const precoUnit = v.precoUnit !== undefined ? v.precoUnit : (v.valor / qtd);
+        const lucroCalc = v.lucroCalculado || 0;
         const cli = String(v.cliente || '').replace(/;/g, ',');
         const it = String(v.item || '').replace(/;/g, ',');
-        const val = Number(v.valor || 0).toFixed(2).replace('.', ',');
+        const unitFmt = Number(precoUnit || 0).toFixed(2).replace('.', ',');
+        const lucroFmt = Number(lucroCalc || 0).toFixed(2).replace('.', ',');
+        const valFmt = Number(v.valor || 0).toFixed(2).replace('.', ',');
         const est = v.pago ? 'Pago' : 'Pendente';
-        linhas.push(`${v.data};${cli};${it};${val};${est}`);
+        linhas.push(`${v.data};${cli};${it};${qtd};${unitFmt};${lucroFmt};${valFmt};${est}`);
       });
 
       const csv = linhas.join('\r\n');
