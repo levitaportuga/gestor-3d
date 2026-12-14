@@ -26,36 +26,6 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Configurar Espelho Google para o Maven (Evitar Erro 429)
-        run: |
-          mkdir -p ~/.gradle
-          cat << 'EOF' > ~/.gradle/init.gradle
-          allprojects {
-              buildscript {
-                  repositories {
-                      all { ArtifactRepository repo ->
-                          if (repo instanceof MavenArtifactRepository) {
-                              def url = repo.url.toString()
-                              if (url.startsWith('https://repo.maven.apache.org/maven2') || url.startsWith('https://repo1.maven.org/maven2')) {
-                                  repo.url = 'https://maven-central.storage-download.googleapis.com/maven2'
-                              }
-                          }
-                      }
-                  }
-              }
-              repositories {
-                  all { ArtifactRepository repo ->
-                      if (repo instanceof MavenArtifactRepository) {
-                          def url = repo.url.toString()
-                          if (url.startsWith('https://repo.maven.apache.org/maven2') || url.startsWith('https://repo1.maven.org/maven2')) {
-                              repo.url = 'https://maven-central.storage-download.googleapis.com/maven2'
-                          }
-                      }
-                  }
-              }
-          }
-          EOF
-
       - name: Preparar Chave de Assinatura
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -102,6 +72,9 @@ jobs:
 
           cd app
           cordova platform add android@13.0.0
+
+          # Substituir mavenCentral() diretamente nos ficheiros Gradle pelo espelho da Google
+          find platforms/android -name "*.gradle" -exec sed -i 's|mavenCentral()|maven { url "https://maven-central.storage-download.googleapis.com/maven2" }|g' {} \;
 
           find platforms/android/app/src/main/res -name "ic_launcher*.png" -exec cp icon.png {} \;
           find platforms/android/app/src/main/res -name "ic_launcher*.webp" -exec rm -f {} \;
