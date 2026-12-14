@@ -79,7 +79,7 @@ jobs:
           find platforms/android/app/src/main/res -name "ic_cdv_splashscreen*.xml" -exec rm -f {} \;
           rm -rf platforms/android/app/src/main/res/mipmap-anydpi-v26
 
-          cordova build android --release \
+          cordova build android --release -- \
             --packageType=apk \
             --keystore="../app.keystore" \
             --storePassword="$KEYSTORE_PASSWORD" \
