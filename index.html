@@ -20,6 +20,7 @@
       --success: #22c55e;
       --danger: #ef4444;
       --warning: #f59e0b;
+      --whatsapp: #25d366;
     }
 
     * {
@@ -80,11 +81,11 @@
     .cloud-dot.syncing { background: var(--warning); box-shadow: 0 0 6px var(--warning); }
     .cloud-dot.err { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
 
-    /* SEPARADORES */
+    /* SEPARADORES (4 ABAS) */
     .nav-tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 8px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
       margin-bottom: 16px;
     }
 
@@ -92,12 +93,13 @@
       background: var(--card);
       border: 1px solid var(--border);
       color: var(--muted);
-      padding: 10px 6px;
+      padding: 10px 4px;
       border-radius: 10px;
       font-weight: 700;
-      font-size: 0.88rem;
+      font-size: 0.78rem;
       cursor: pointer;
       transition: 0.15s;
+      text-align: center;
     }
 
     .nav-tab.active {
@@ -189,7 +191,7 @@
       border: none;
       border-radius: 10px;
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       cursor: pointer;
       color: #fff;
       transition: transform 0.08s, opacity 0.15s;
@@ -213,10 +215,10 @@
 
     .btn-row {
       display: flex;
-      gap: 10px;
+      gap: 8px;
     }
 
-    /* RESULTADO DA CALCULADORA E VENDA */
+    /* RESULTADO DA CALCULADORA, ORÇAMENTO E VENDA */
     .result-box {
       background: #141c24;
       border: 1px solid #264156;
@@ -263,7 +265,7 @@
       margin-top: 2px;
     }
 
-    /* RESUMO DE VENDAS */
+    /* RESUMO DE VENDAS E ORÇAMENTOS */
     .kpi-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -317,7 +319,7 @@
       margin: 0;
     }
 
-    /* FILTROS DE VENDAS */
+    /* FILTROS */
     .filter-pills {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
@@ -342,7 +344,7 @@
       color: var(--accent);
     }
 
-    /* LISTA DE VENDAS */
+    /* LISTA DE VENDAS E ORÇAMENTOS */
     .sale-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -505,6 +507,29 @@
       color: var(--orange);
     }
 
+    .wpp-btn {
+      padding: 6px 10px;
+      border-radius: 20px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--whatsapp);
+      background: rgba(37, 211, 102, 0.14);
+      color: var(--whatsapp);
+    }
+
+    .badge-approved {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(34, 197, 94, 0.16);
+      color: var(--success);
+      border: 1px solid var(--success);
+      margin-top: 3px;
+    }
+
     .icon-action {
       background: transparent;
       border: none;
@@ -579,6 +604,7 @@
   <!-- NAVEGAÇÃO -->
   <nav class="nav-tabs">
     <button class="nav-tab active" id="tabBtn_calc" onclick="mudarSeparador('calc')">Calculadora</button>
+    <button class="nav-tab" id="tabBtn_orcamentos" onclick="mudarSeparador('orcamentos')">Orçamentos</button>
     <button class="nav-tab" id="tabBtn_vendas" onclick="mudarSeparador('vendas')">Vendas</button>
     <button class="nav-tab" id="tabBtn_dados" onclick="mudarSeparador('dados')">Drive</button>
   </nav>
@@ -688,14 +714,113 @@
         <div class="result-unit" id="resPrecoUnit"></div>
       </div>
 
-      <div class="btn-row">
-        <button class="btn btn-dark" style="flex:0.45;" onclick="limparCalculadora()">Limpar</button>
-        <button class="btn btn-orange" style="flex:1;" onclick="enviarParaVenda()">Enviar para Nova Venda</button>
+      <div class="btn-row" style="margin-bottom:8px;">
+        <button class="btn btn-accent" onclick="enviarParaOrcamento()">Enviar p/ Orçamento</button>
+        <button class="btn btn-orange" onclick="enviarParaVenda()">Enviar p/ Venda</button>
       </div>
+      <button class="btn btn-dark" style="padding:9px; font-size:0.86rem;" onclick="limparCalculadora()">Limpar Calculadora</button>
     </div>
   </section>
 
-  <!-- ==================== SEPARADOR 2: VENDAS ==================== -->
+  <!-- ==================== SEPARADOR 2: ORÇAMENTOS ==================== -->
+  <section id="tab_orcamentos" class="tab-section">
+    <!-- RESUMO DE ORÇAMENTOS -->
+    <div class="card">
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <small>Orçamentos Pendentes</small>
+          <strong style="color: var(--warning);" id="kpiOrcPendentes">0</strong>
+          <div class="kpi-sub" id="kpiOrcPendentesVal">€ 0.00</div>
+        </div>
+        <div class="kpi-box">
+          <small>Aprovados</small>
+          <strong style="color: var(--success);" id="kpiOrcAprovados">0</strong>
+          <div class="kpi-sub" id="kpiOrcAprovadosVal">€ 0.00</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FORMULÁRIO DE ORÇAMENTO -->
+    <div class="card" id="cardOrcForm">
+      <div class="card-header">
+        <h3 id="tituloOrcForm">Novo Orçamento</h3>
+      </div>
+
+      <div class="field">
+        <label for="orcData">Data</label>
+        <input type="date" id="orcData" />
+      </div>
+
+      <div class="field">
+        <label for="orcCliente">Nome do Cliente</label>
+        <input type="text" id="orcCliente" placeholder="Ex: Maria Costa" />
+      </div>
+
+      <div class="field">
+        <label for="orcItem">Item Impresso</label>
+        <input type="text" id="orcItem" placeholder="Ex: Suporte de comando PS5" />
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="orcQtd">Qtd. Itens</label>
+          <input type="number" id="orcQtd" value="1" min="1" step="1" inputmode="numeric" oninput="calcularTotalOrcamento()" />
+        </div>
+        <div class="field">
+          <label for="orcPrecoUnit">Preço Unitário (€)</label>
+          <input type="number" id="orcPrecoUnit" placeholder="0.00" step="0.01" inputmode="decimal" oninput="calcularTotalOrcamento()" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="orcLucroTipo">Lucro do Vendedor</label>
+          <select id="orcLucroTipo" onchange="aoMudarTipoLucroOrc()">
+            <option value="nenhum">Sem acréscimo</option>
+            <option value="percentual">Porcentagem (%)</option>
+            <option value="fixo">Valor Fixo (€)</option>
+          </select>
+        </div>
+        <div class="field" id="boxOrcLucroValor" style="display:none;">
+          <label for="orcLucroValor" id="labelOrcLucroValor">Acréscimo (%)</label>
+          <input type="number" id="orcLucroValor" placeholder="0" step="0.01" inputmode="decimal" oninput="calcularTotalOrcamento()" />
+        </div>
+      </div>
+
+      <div class="result-box" style="margin-top:2px;">
+        <div class="result-line">
+          <span>Minha Parte (Qtd × Unitário):</span>
+          <strong id="orcResumoSub">€ 0.00</strong>
+        </div>
+        <div class="result-line" id="orcResumoLucroLinha" style="display:none;">
+          <span>Parte do Vendedor:</span>
+          <strong style="color: var(--orange);" id="orcResumoLucro">+ € 0.00</strong>
+        </div>
+        <div class="result-total" style="margin-top:6px; padding-top:8px;">
+          <span>TOTAL DO ORÇAMENTO</span>
+          <strong id="orcResumoTotal" style="font-size:1.4rem;">€ 0.00</strong>
+        </div>
+      </div>
+
+      <button class="btn btn-accent" id="btnGuardarOrc" onclick="guardarOrcamento()">Guardar Orçamento</button>
+      <button class="btn btn-dark" id="btnCancelarOrc" style="display:none; margin-top:8px;" onclick="cancelarEdicaoOrcamento()">Cancelar Edição</button>
+    </div>
+
+    <!-- FILTROS E LISTA DE ORÇAMENTOS -->
+    <div class="filter-pills">
+      <button class="filter-pill active" id="fltOrc_todos" onclick="definirFiltroOrc('todos')">Todos</button>
+      <button class="filter-pill" id="fltOrc_pendentes" onclick="definirFiltroOrc('pendentes')">Pendentes</button>
+      <button class="filter-pill" id="fltOrc_aprovados" onclick="definirFiltroOrc('aprovados')">Aprovados</button>
+    </div>
+
+    <div class="field">
+      <input type="text" id="pesquisaOrc" placeholder="Pesquisar orçamento por cliente ou item..." oninput="renderizarOrcamentos()" />
+    </div>
+
+    <div id="listaOrcamentos"></div>
+  </section>
+
+  <!-- ==================== SEPARADOR 3: VENDAS ==================== -->
   <section id="tab_vendas" class="tab-section">
     <!-- PAINEL DE RESUMO SEPARADO -->
     <div class="card">
@@ -827,7 +952,7 @@
     <div id="listaVendas"></div>
   </section>
 
-  <!-- ==================== SEPARADOR 3: GOOGLE DRIVE & DADOS ==================== -->
+  <!-- ==================== SEPARADOR 4: GOOGLE DRIVE & DADOS ==================== -->
   <section id="tab_dados" class="tab-section">
     <div class="card">
       <div class="card-header">
@@ -891,26 +1016,33 @@
     };
 
     let bd_vendas = JSON.parse(localStorage.getItem('g3d_vendas') || '[]');
+    let bd_orcamentos = JSON.parse(localStorage.getItem('g3d_orcamentos') || '[]');
     let bd_padroes = Object.assign({}, PADROES_INICIAIS, JSON.parse(localStorage.getItem('g3d_padroes') || '{}'));
     let g3d_updated = parseInt(localStorage.getItem('g3d_updated') || '0', 10);
     let driveUrl = localStorage.getItem('g3d_drive_url') || '';
     let drivePass = localStorage.getItem('g3d_drive_pass') || '';
 
     let filtroAtual = 'todos';
+    let filtroOrcAtual = 'todos';
     let idEmEdicao = null;
+    let idOrcEmEdicao = null;
     let ultimoPrecoCalculado = 0;
     let ultimoPrecoUnitCalculado = 0;
     let toastTimer = null;
 
     // === INICIALIZAÇÃO ===
     function iniciarApp() {
-      document.getElementById('vendaData').value = new Date().toISOString().split('T')[0];
+      const hoje = new Date().toISOString().split('T')[0];
+      document.getElementById('vendaData').value = hoje;
+      document.getElementById('orcData').value = hoje;
       document.getElementById('driveUrlInput').value = driveUrl;
       document.getElementById('drivePassInput').value = drivePass;
 
       aplicarPadroesNaCalculadora();
       calcularPreco();
+      calcularTotalOrcamento();
       calcularTotalVenda();
+      renderizarOrcamentos();
       renderizarVendas();
 
       if (driveUrl && drivePass) {
@@ -923,8 +1055,8 @@
     // === UTILITÁRIOS ===
     function escapeHtml(str) {
       return String(str || '')
-        .replace(/&/g, '&').replace(/</g, '<')
-        .replace(/>/g, '>').replace(/"/g, '"');
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
     function round2(n) {
@@ -950,14 +1082,39 @@
     }
 
     function mudarSeparador(nome) {
-      ['calc', 'vendas', 'dados'].forEach(s => {
+      ['calc', 'orcamentos', 'vendas', 'dados'].forEach(s => {
         document.getElementById('tab_' + s).classList.toggle('active', s === nome);
         document.getElementById('tabBtn_' + s).classList.toggle('active', s === nome);
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // Normaliza vendas antigas e novas com pagamentos parciais separados
+    function copiarTextoAreaTransferencia(texto) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto)
+          .then(() => mostrarToast('Orçamento copiado p/ WhatsApp ✓', 'success'))
+          .catch(() => copiarFallback(texto));
+      } else {
+        copiarFallback(texto);
+      }
+    }
+
+    function copiarFallback(texto) {
+      const ta = document.createElement('textarea');
+      ta.value = texto;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        mostrarToast('Orçamento copiado p/ WhatsApp ✓', 'success');
+      } catch (e) {
+        mostrarToast('Não foi possível copiar o texto.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
     function normalizarVenda(v) {
       const qtd = Math.max(1, parseInt(v.qtd, 10) || 1);
       const lucroCalc = round2(v.lucroCalculado || 0);
@@ -979,19 +1136,9 @@
       const ehParcial = !estaPago && totalPago > 0.009;
 
       return {
-        qtd,
-        precoUnit,
-        subtotal,
-        lucroCalc,
-        valorTotal,
-        pagoMim,
-        pagoVendedor,
-        totalPago,
-        faltaMim,
-        faltaVendedor,
-        faltaTotal,
-        estaPago,
-        ehParcial
+        qtd, precoUnit, subtotal, lucroCalc, valorTotal,
+        pagoMim, pagoVendedor, totalPago, faltaMim, faltaVendedor, faltaTotal,
+        estaPago, ehParcial
       };
     }
 
@@ -1083,6 +1230,25 @@
       calcularPreco();
     }
 
+    function enviarParaOrcamento() {
+      if (ultimoPrecoCalculado <= 0) {
+        mostrarToast('Calcule primeiro o valor de uma peça.', 'warning');
+        return;
+      }
+      cancelarEdicaoOrcamento();
+      const nomePeca = document.getElementById('calcNomePeca').value.trim();
+      const itensTotal = Math.max(1, parseInt(document.getElementById('calcItensTotal').value, 10) || 1);
+
+      document.getElementById('orcQtd').value = itensTotal;
+      document.getElementById('orcPrecoUnit').value = ultimoPrecoUnitCalculado.toFixed(2);
+      if (nomePeca) document.getElementById('orcItem').value = nomePeca;
+
+      calcularTotalOrcamento();
+      mudarSeparador('orcamentos');
+      document.getElementById('orcCliente').focus();
+      mostrarToast('Dados enviados para Novo Orçamento ✓', 'success');
+    }
+
     function enviarParaVenda() {
       if (ultimoPrecoCalculado <= 0) {
         mostrarToast('Calcule primeiro o valor de uma peça.', 'warning');
@@ -1100,6 +1266,300 @@
       mudarSeparador('vendas');
       document.getElementById('vendaCliente').focus();
       mostrarToast('Dados transferidos para Nova Venda ✓', 'success');
+    }
+
+    // === GESTÃO DE ORÇAMENTOS ===
+    function aoMudarTipoLucroOrc() {
+      const tipo = document.getElementById('orcLucroTipo').value;
+      const box = document.getElementById('boxOrcLucroValor');
+      const lbl = document.getElementById('labelOrcLucroValor');
+
+      if (tipo === 'nenhum') {
+        box.style.display = 'none';
+        document.getElementById('orcLucroValor').value = '';
+      } else {
+        box.style.display = 'block';
+        lbl.innerText = tipo === 'percentual' ? 'Acréscimo (%)' : 'Acréscimo (€)';
+      }
+      calcularTotalOrcamento();
+    }
+
+    function calcularTotalOrcamento() {
+      const qtd = Math.max(1, parseInt(document.getElementById('orcQtd').value, 10) || 1);
+      const precoUnit = Math.max(0, parseFloat(document.getElementById('orcPrecoUnit').value) || 0);
+      const lucroTipo = document.getElementById('orcLucroTipo').value;
+      const lucroValor = Math.max(0, parseFloat(document.getElementById('orcLucroValor').value) || 0);
+
+      const subtotal = round2(qtd * precoUnit);
+      let lucroCalculado = 0;
+      if (lucroTipo === 'percentual') lucroCalculado = round2(subtotal * (lucroValor / 100));
+      else if (lucroTipo === 'fixo') lucroCalculado = round2(lucroValor);
+
+      const valorTotal = round2(subtotal + lucroCalculado);
+
+      document.getElementById('orcResumoSub').innerText = fmtEur(subtotal);
+      const linhaLucro = document.getElementById('orcResumoLucroLinha');
+      if (lucroTipo !== 'nenhum' && lucroCalculado > 0) {
+        linhaLucro.style.display = 'flex';
+        const sufixo = lucroTipo === 'percentual' ? ` (${lucroValor}%)` : '';
+        document.getElementById('orcResumoLucro').innerText = `+ ${fmtEur(lucroCalculado)}${sufixo}`;
+      } else {
+        linhaLucro.style.display = 'none';
+      }
+      document.getElementById('orcResumoTotal').innerText = fmtEur(valorTotal);
+
+      return { qtd, precoUnit, subtotal, lucroTipo, lucroValor, lucroCalculado, valorTotal };
+    }
+
+    function guardarOrcamento() {
+      const data = document.getElementById('orcData').value;
+      const cliente = document.getElementById('orcCliente').value.trim();
+      const item = document.getElementById('orcItem').value.trim();
+      const calc = calcularTotalOrcamento();
+
+      if (!data || !cliente || !item || calc.valorTotal <= 0) {
+        mostrarToast('Preencha data, cliente, item e preço unitário.', 'warning');
+        return;
+      }
+
+      let aprovadoAtual = false;
+      if (idOrcEmEdicao !== null) {
+        const existente = bd_orcamentos.find(o => o.id === idOrcEmEdicao);
+        if (existente) aprovadoAtual = !!existente.aprovado;
+      }
+
+      const registo = {
+        id: idOrcEmEdicao !== null ? idOrcEmEdicao : Date.now(),
+        data,
+        cliente,
+        item,
+        qtd: calc.qtd,
+        precoUnit: calc.precoUnit,
+        lucroTipo: calc.lucroTipo,
+        lucroValor: calc.lucroValor,
+        lucroCalculado: calc.lucroCalculado,
+        valor: calc.valorTotal,
+        aprovado: aprovadoAtual
+      };
+
+      if (idOrcEmEdicao !== null) {
+        const idx = bd_orcamentos.findIndex(o => o.id === idOrcEmEdicao);
+        if (idx !== -1) bd_orcamentos[idx] = registo;
+        cancelarEdicaoOrcamento();
+        mostrarToast('Orçamento atualizado ✓', 'success');
+      } else {
+        bd_orcamentos.push(registo);
+        limparFormOrcamento();
+        mostrarToast('Orçamento guardado ✓', 'success');
+      }
+
+      salvarLocalENuvem();
+    }
+
+    function limparFormOrcamento() {
+      document.getElementById('orcCliente').value = '';
+      document.getElementById('orcItem').value = '';
+      document.getElementById('orcQtd').value = '1';
+      document.getElementById('orcPrecoUnit').value = '';
+      document.getElementById('orcLucroTipo').value = 'nenhum';
+      document.getElementById('orcLucroValor').value = '';
+      document.getElementById('boxOrcLucroValor').style.display = 'none';
+      calcularTotalOrcamento();
+    }
+
+    function editarOrcamento(id) {
+      const o = bd_orcamentos.find(x => x.id === id);
+      if (!o) return;
+
+      const qtd = o.qtd || 1;
+      const precoUnit = o.precoUnit !== undefined ? Number(o.precoUnit) : (o.valor / qtd);
+      const lucroTipo = o.lucroTipo || 'nenhum';
+      const lucroValor = o.lucroValor || 0;
+
+      idOrcEmEdicao = id;
+      document.getElementById('orcData').value = o.data;
+      document.getElementById('orcCliente').value = o.cliente;
+      document.getElementById('orcItem').value = o.item;
+      document.getElementById('orcQtd').value = qtd;
+      document.getElementById('orcPrecoUnit').value = precoUnit.toFixed(2);
+      document.getElementById('orcLucroTipo').value = lucroTipo;
+      aoMudarTipoLucroOrc();
+      if (lucroTipo !== 'nenhum') {
+        document.getElementById('orcLucroValor').value = lucroValor;
+      }
+      calcularTotalOrcamento();
+
+      document.getElementById('tituloOrcForm').innerText = 'Editar Orçamento';
+      document.getElementById('btnGuardarOrc').innerText = 'Atualizar Orçamento';
+      document.getElementById('btnCancelarOrc').style.display = 'block';
+      document.getElementById('cardOrcForm').classList.add('editing-mode');
+      document.getElementById('cardOrcForm').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelarEdicaoOrcamento() {
+      idOrcEmEdicao = null;
+      document.getElementById('orcData').value = new Date().toISOString().split('T')[0];
+      limparFormOrcamento();
+
+      document.getElementById('tituloOrcForm').innerText = 'Novo Orçamento';
+      document.getElementById('btnGuardarOrc').innerText = 'Guardar Orçamento';
+      document.getElementById('btnCancelarOrc').style.display = 'none';
+      document.getElementById('cardOrcForm').classList.remove('editing-mode');
+    }
+
+    function apagarOrcamento(id) {
+      if (!confirm('Tem certeza que deseja apagar este orçamento?')) return;
+      if (idOrcEmEdicao === id) cancelarEdicaoOrcamento();
+      bd_orcamentos = bd_orcamentos.filter(o => o.id !== id);
+      salvarLocalENuvem();
+      mostrarToast('Orçamento apagado.', 'warning');
+    }
+
+    function copiarOrcamentoWhatsApp(id) {
+      const o = bd_orcamentos.find(x => x.id === id);
+      if (!o) return;
+      const qtd = Math.max(1, parseInt(o.qtd, 10) || 1);
+      const total = round2(o.valor || 0);
+      const unitCliente = total / qtd;
+
+      const msg =
+        `Olá ${o.cliente}! Segue o orçamento da impressão 3D:\n\n` +
+        `• Item: ${o.item}\n` +
+        `• Quantidade: ${qtd}x\n` +
+        (qtd > 1 ? `• Valor unitário: ${fmtEur(unitCliente)}\n` : '') +
+        `• Valor Total: *${fmtEur(total)}*\n\n` +
+        `Qualquer dúvida, estou à disposição!`;
+
+      copiarTextoAreaTransferencia(msg);
+    }
+
+    function aprovarOrcamentoParaVenda(id) {
+      const o = bd_orcamentos.find(x => x.id === id);
+      if (!o) return;
+
+      const pergunta = o.aprovado
+        ? 'Este orçamento já está marcado como Aprovado. Deseja enviá-lo novamente para Vendas?'
+        : `Aprovar o orçamento de ${o.cliente} (${fmtEur(o.valor)}) e enviar para Vendas?`;
+
+      if (!confirm(pergunta)) return;
+
+      const qtd = Math.max(1, parseInt(o.qtd, 10) || 1);
+      const precoUnit = o.precoUnit !== undefined ? Number(o.precoUnit) : (o.valor / qtd);
+      const lucroTipo = o.lucroTipo || 'nenhum';
+      const lucroValor = o.lucroValor || 0;
+      const lucroCalculado = round2(o.lucroCalculado || 0);
+      const valorTotal = round2(o.valor || 0);
+
+      o.aprovado = true;
+
+      bd_vendas.push({
+        id: Date.now(),
+        data: new Date().toISOString().split('T')[0],
+        cliente: o.cliente,
+        item: o.item,
+        qtd,
+        precoUnit,
+        lucroTipo,
+        lucroValor,
+        lucroCalculado,
+        valor: valorTotal,
+        pagoMim: 0,
+        pagoVendedor: 0,
+        pago: false
+      });
+
+      salvarLocalENuvem();
+      mudarSeparador('vendas');
+      mostrarToast('Orçamento aprovado e enviado p/ Vendas ✓', 'success');
+    }
+
+    function definirFiltroOrc(f) {
+      filtroOrcAtual = f;
+      ['todos', 'pendentes', 'aprovados'].forEach(k => {
+        document.getElementById('fltOrc_' + k).classList.toggle('active', k === f);
+      });
+      renderizarOrcamentos();
+    }
+
+    function renderizarOrcamentos() {
+      let qtdPend = 0, valPend = 0;
+      let qtdAprov = 0, valAprov = 0;
+
+      bd_orcamentos.forEach(o => {
+        if (o.aprovado) {
+          qtdAprov++;
+          valAprov += Number(o.valor || 0);
+        } else {
+          qtdPend++;
+          valPend += Number(o.valor || 0);
+        }
+      });
+
+      document.getElementById('kpiOrcPendentes').innerText = String(qtdPend);
+      document.getElementById('kpiOrcPendentesVal').innerText = fmtEur(valPend);
+      document.getElementById('kpiOrcAprovados').innerText = String(qtdAprov);
+      document.getElementById('kpiOrcAprovadosVal').innerText = fmtEur(valAprov);
+
+      const busca = document.getElementById('pesquisaOrc').value.trim().toLowerCase();
+      const filtrados = bd_orcamentos
+        .filter(o => {
+          if (filtroOrcAtual === 'pendentes' && o.aprovado) return false;
+          if (filtroOrcAtual === 'aprovados' && !o.aprovado) return false;
+          if (busca) {
+            const texto = (o.cliente + ' ' + o.item).toLowerCase();
+            if (!texto.includes(busca)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => (b.data || '').localeCompare(a.data || '') || b.id - a.id);
+
+      const listaEl = document.getElementById('listaOrcamentos');
+      if (filtrados.length === 0) {
+        listaEl.innerHTML = '<p style="text-align:center; color:var(--muted); font-size:0.9rem;">Nenhum orçamento encontrado.</p>';
+        return;
+      }
+
+      listaEl.innerHTML = filtrados.map(o => {
+        const qtd = Math.max(1, parseInt(o.qtd, 10) || 1);
+        const precoUnit = o.precoUnit !== undefined ? Number(o.precoUnit) : (o.valor / qtd);
+        const lucroCalc = round2(o.lucroCalculado || 0);
+        let lucroTag = '';
+        if (lucroCalc > 0) {
+          const infoTipo = o.lucroTipo === 'percentual' ? ` (${o.lucroValor}%)` : '';
+          lucroTag = `<span class="sale-profit-tag">Vendedor: +${fmtEur(lucroCalc)}${infoTipo}</span>`;
+        }
+
+        return `
+          <div class="sale-card ${o.aprovado ? 'paid' : ''}">
+            <div class="sale-top">
+              <div>
+                <div class="sale-client">${escapeHtml(o.cliente)}</div>
+                <div class="sale-item">${escapeHtml(o.item)}</div>
+                <div class="sale-details">
+                  <span>Qtd: <strong>${qtd}x</strong> (${fmtEur(precoUnit)}/un)</span>
+                  ${lucroTag}
+                </div>
+              </div>
+              <div class="sale-price-col">
+                <div class="sale-price">${fmtEur(o.valor)}</div>
+                ${o.aprovado ? '<div class="badge-approved">Aprovado ✓</div>' : ''}
+              </div>
+            </div>
+
+            <div class="sale-footer">
+              <span class="sale-date">${formatarDataPT(o.data)}</span>
+              <div class="sale-actions">
+                <button class="wpp-btn" onclick="copiarOrcamentoWhatsApp(${o.id})">WhatsApp</button>
+                <button class="pay-add-btn" onclick="aprovarOrcamentoParaVenda(${o.id})">
+                  ${o.aprovado ? 'Reenviar Venda' : 'Enviar p/ Vendas'}
+                </button>
+                <button class="icon-action" style="color:var(--accent);" onclick="editarOrcamento(${o.id})" title="Editar">✎</button>
+                <button class="icon-action" style="color:var(--danger);" onclick="apagarOrcamento(${o.id})" title="Apagar">✕</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     // === GESTÃO DE VENDAS ===
@@ -1474,8 +1934,10 @@
     function salvarLocalENuvem() {
       g3d_updated = Date.now();
       localStorage.setItem('g3d_vendas', JSON.stringify(bd_vendas));
+      localStorage.setItem('g3d_orcamentos', JSON.stringify(bd_orcamentos));
       localStorage.setItem('g3d_padroes', JSON.stringify(bd_padroes));
       localStorage.setItem('g3d_updated', String(g3d_updated));
+      renderizarOrcamentos();
       renderizarVendas();
       if (driveUrl && drivePass) {
         enviarParaDrive('sync', true);
@@ -1511,6 +1973,7 @@
     function montarPacoteDados() {
       return {
         vendas: bd_vendas,
+        orcamentos: bd_orcamentos,
         padroes: bd_padroes,
         updatedAt: g3d_updated
       };
@@ -1564,10 +2027,14 @@
 
         if (json.dados) {
           const remotoUpdated = parseInt(json.dados.updatedAt || '0', 10);
-          const remotoTemDados = Array.isArray(json.dados.vendas) && json.dados.vendas.length > 0;
+          const remotoTemDados =
+            (Array.isArray(json.dados.vendas) && json.dados.vendas.length > 0) ||
+            (Array.isArray(json.dados.orcamentos) && json.dados.orcamentos.length > 0);
+          const localVazio = bd_vendas.length === 0 && bd_orcamentos.length === 0;
 
-          if (remotoUpdated > g3d_updated || (bd_vendas.length === 0 && remotoTemDados)) {
+          if (remotoUpdated > g3d_updated || (localVazio && remotoTemDados)) {
             bd_vendas = json.dados.vendas || [];
+            bd_orcamentos = json.dados.orcamentos || [];
             if (json.dados.padroes) {
               bd_padroes = Object.assign({}, PADROES_INICIAIS, json.dados.padroes);
               aplicarPadroesNaCalculadora();
@@ -1575,8 +2042,10 @@
             }
             g3d_updated = remotoUpdated || Date.now();
             localStorage.setItem('g3d_vendas', JSON.stringify(bd_vendas));
+            localStorage.setItem('g3d_orcamentos', JSON.stringify(bd_orcamentos));
             localStorage.setItem('g3d_padroes', JSON.stringify(bd_padroes));
             localStorage.setItem('g3d_updated', String(g3d_updated));
+            renderizarOrcamentos();
             renderizarVendas();
             definirStatusDrive('Dados atualizados a partir do Drive ✓', 'ok');
             if (!silencioso) mostrarToast('Dados atualizados do Drive ✓', 'success');
@@ -1587,14 +2056,14 @@
             if (!silencioso) mostrarToast('Tudo já está sincronizado ✓', 'success');
           }
         } else {
-          if (bd_vendas.length > 0) {
+          if (bd_vendas.length > 0 || bd_orcamentos.length > 0) {
             if (g3d_updated === 0) {
               g3d_updated = Date.now();
               localStorage.setItem('g3d_updated', String(g3d_updated));
             }
             await enviarParaDrive('sync', silencioso);
           } else {
-            definirStatusDrive('Ligado ao Drive (sem vendas ainda) ✓', 'ok');
+            definirStatusDrive('Ligado ao Drive (sem registos ainda) ✓', 'ok');
             if (!silencioso) mostrarToast('Ligado ao Google Drive ✓', 'success');
           }
         }
@@ -1652,6 +2121,7 @@
         if (!json.ok || !json.dados) throw new Error(json.erro || 'Backup inválido');
 
         bd_vendas = json.dados.vendas || [];
+        bd_orcamentos = json.dados.orcamentos || [];
         if (json.dados.padroes) {
           bd_padroes = Object.assign({}, PADROES_INICIAIS, json.dados.padroes);
           aplicarPadroesNaCalculadora();
