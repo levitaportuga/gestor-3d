@@ -233,25 +233,33 @@ fun CalculadoraScreen(
                 ) {
                     items(presets, key = { it.id }) { preset ->
                         val isSelected = selectedPresetId == preset.id
+                        val hasSaved = preset.hasSavedValues()
+                        val chipLabel = if (hasSaved) "${preset.nome} ✓" else preset.nome
                         FilterChip(
                             selected = isSelected,
                             onClick = {
                                 selectedPresetId = preset.id
-                                precoKg = preset.precoKg.toString()
-                                custoHora = preset.custoHora.toString()
-                                taxaFalha = preset.taxaFalha.toString()
+                                if (hasSaved) {
+                                    preset.precoKg?.let { precoKg = it.toString() }
+                                    preset.custoHora?.let { custoHora = it.toString() }
+                                    preset.taxaFalha?.let { taxaFalha = it.toString() }
+                                    preset.margemLucro?.let { margemLucro = it.toString() }
+                                }
                             },
                             label = {
                                 Text(
-                                    text = "${preset.nome} (${moeda.simbolo}${preset.precoKg.toInt()})",
+                                    text = chipLabel,
                                     maxLines = 1,
                                     softWrap = false,
                                     modifier = Modifier.combinedClickable(
                                         onClick = {
                                             selectedPresetId = preset.id
-                                            precoKg = preset.precoKg.toString()
-                                            custoHora = preset.custoHora.toString()
-                                            taxaFalha = preset.taxaFalha.toString()
+                                            if (hasSaved) {
+                                                preset.precoKg?.let { precoKg = it.toString() }
+                                                preset.custoHora?.let { custoHora = it.toString() }
+                                                preset.taxaFalha?.let { taxaFalha = it.toString() }
+                                                preset.margemLucro?.let { margemLucro = it.toString() }
+                                            }
                                         },
                                         onLongClick = {
                                             editingPreset = preset
@@ -276,6 +284,39 @@ fun CalculadoraScreen(
                                 )
                             },
                             label = { Text(stringResource(R.string.preset_add), maxLines = 1, softWrap = false) }
+                        )
+                    }
+                }
+
+                val selectedPreset = presets.find { it.id == selectedPresetId }
+                if (selectedPreset != null) {
+                    OutlinedButton(
+                        onClick = {
+                            val kg = precoKg.replace(",", ".").toDoubleOrNull()
+                            val ch = custoHora.replace(",", ".").toDoubleOrNull()
+                            val tf = taxaFalha.replace(",", ".").toDoubleOrNull()
+                            val ml = margemLucro.replace(",", ".").toDoubleOrNull()
+                            if (kg == null || ch == null || tf == null || ml == null) {
+                                viewModel.emitMessage(R.string.msg_fill_required)
+                            } else {
+                                viewModel.savePreset(
+                                    selectedPreset.copy(
+                                        precoKg = kg.coerceAtLeast(0.0),
+                                        custoHora = ch.coerceAtLeast(0.0),
+                                        taxaFalha = tf.coerceAtLeast(0.0),
+                                        margemLucro = ml.coerceAtLeast(0.0)
+                                    )
+                                )
+                                viewModel.emitMessage(R.string.msg_preset_saved)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(
+                            text = "${stringResource(R.string.preset_save_current)} (${selectedPreset.nome})",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -603,9 +644,6 @@ fun CalculadoraScreen(
 
     if (showPresetDialog) {
         var pName by remember { mutableStateOf(editingPreset?.nome ?: "") }
-        var pKg by remember { mutableStateOf((editingPreset?.precoKg ?: 20.0).toString()) }
-        var pHora by remember { mutableStateOf((editingPreset?.custoHora ?: 0.50).toString()) }
-        var pFalha by remember { mutableStateOf((editingPreset?.taxaFalha ?: 10.0).toString()) }
 
         AlertDialog(
             onDismissRequest = { showPresetDialog = false },
@@ -621,45 +659,19 @@ fun CalculadoraScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
-                        value = pKg,
-                        onValueChange = { pKg = it },
-                        label = { Text(stringResource(R.string.preset_price_kg, moeda.simbolo), maxLines = 1) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = pHora,
-                        onValueChange = { pHora = it },
-                        label = { Text(stringResource(R.string.preset_cost_hour, moeda.simbolo), maxLines = 1) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = pFalha,
-                        onValueChange = { pFalha = it },
-                        label = { Text(stringResource(R.string.preset_fail_rate), maxLines = 1) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    val kg = pKg.replace(",", ".").toDoubleOrNull() ?: 20.0
-                    val ch = pHora.replace(",", ".").toDoubleOrNull() ?: 0.50
-                    val tf = pFalha.replace(",", ".").toDoubleOrNull() ?: 10.0
                     if (pName.isNotBlank()) {
                         viewModel.savePreset(
                             MaterialPresetEntity(
                                 id = editingPreset?.id ?: 0L,
                                 nome = pName.trim(),
-                                precoKg = kg.coerceAtLeast(0.0),
-                                custoHora = ch.coerceAtLeast(0.0),
-                                taxaFalha = tf.coerceAtLeast(0.0)
+                                precoKg = editingPreset?.precoKg,
+                                custoHora = editingPreset?.custoHora,
+                                taxaFalha = editingPreset?.taxaFalha,
+                                margemLucro = editingPreset?.margemLucro
                             )
                         )
                         viewModel.emitMessage(R.string.msg_preset_saved)

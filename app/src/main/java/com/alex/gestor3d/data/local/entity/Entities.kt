@@ -173,16 +173,21 @@ data class ClienteEntity(
 data class MaterialPresetEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val nome: String,
-    val precoKg: Double,
-    val custoHora: Double,
-    val taxaFalha: Double
+    val precoKg: Double? = null,
+    val custoHora: Double? = null,
+    val taxaFalha: Double? = null,
+    val margemLucro: Double? = null
 ) {
+    fun hasSavedValues(): Boolean =
+        precoKg != null || custoHora != null || taxaFalha != null || margemLucro != null
+
     fun toDto(): MaterialPresetBackupDto = MaterialPresetBackupDto(
         id = id,
         nome = nome,
         precoKg = precoKg,
         custoHora = custoHora,
-        taxaFalha = taxaFalha
+        taxaFalha = taxaFalha,
+        margemLucro = margemLucro
     )
 
     companion object {
@@ -191,7 +196,8 @@ data class MaterialPresetEntity(
             nome = dto.nome,
             precoKg = dto.precoKg,
             custoHora = dto.custoHora,
-            taxaFalha = dto.taxaFalha
+            taxaFalha = dto.taxaFalha,
+            margemLucro = dto.margemLucro
         )
     }
 }

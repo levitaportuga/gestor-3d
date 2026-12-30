@@ -165,9 +165,10 @@ data class ClienteBackupDto(
 data class MaterialPresetBackupDto(
     val id: Long = 0,
     val nome: String,
-    val precoKg: Double = 20.0,
-    val custoHora: Double = 0.50,
-    val taxaFalha: Double = 10.0
+    val precoKg: Double? = null,
+    val custoHora: Double? = null,
+    val taxaFalha: Double? = null,
+    val margemLucro: Double? = null
 )
 
 @Serializable

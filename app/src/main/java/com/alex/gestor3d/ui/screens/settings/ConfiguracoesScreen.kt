@@ -474,6 +474,16 @@ fun ConfiguracoesScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = "${stringResource(R.string.app_name)} • ${stringResource(R.string.settings_version_label, com.alex.gestor3d.BuildConfig.VERSION_NAME)}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
     }
 }

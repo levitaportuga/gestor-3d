@@ -25,7 +25,7 @@ import com.alex.gestor3d.data.local.entity.VendaEntity
         MaterialPresetEntity::class,
         FilamentSpoolEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -49,9 +49,10 @@ abstract class AppDatabase : RoomDatabase() {
                     CREATE TABLE IF NOT EXISTS material_presets (
                         id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
                         nome TEXT NOT NULL,
-                        precoKg REAL NOT NULL,
-                        custoHora REAL NOT NULL,
-                        taxaFalha REAL NOT NULL
+                        precoKg REAL,
+                        custoHora REAL,
+                        taxaFalha REAL,
+                        margemLucro REAL
                     )
                     """.trimIndent()
                 )
@@ -80,6 +81,24 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS material_presets")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS material_presets (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        nome TEXT NOT NULL,
+                        precoKg REAL,
+                        custoHora REAL,
+                        taxaFalha REAL,
+                        margemLucro REAL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -87,7 +106,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "gestor3d_db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }

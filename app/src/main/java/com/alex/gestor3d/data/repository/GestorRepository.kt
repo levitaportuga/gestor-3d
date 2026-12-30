@@ -66,10 +66,11 @@ class GestorRepository(
         if (db.materialPresetDao().getAll().isEmpty()) {
             db.materialPresetDao().insertAll(
                 listOf(
-                    com.alex.gestor3d.data.local.entity.MaterialPresetEntity(nome = "PLA", precoKg = 20.0, custoHora = 0.50, taxaFalha = 5.0),
-                    com.alex.gestor3d.data.local.entity.MaterialPresetEntity(nome = "PETG", precoKg = 24.0, custoHora = 0.55, taxaFalha = 10.0),
-                    com.alex.gestor3d.data.local.entity.MaterialPresetEntity(nome = "ABS", precoKg = 26.0, custoHora = 0.65, taxaFalha = 15.0),
-                    com.alex.gestor3d.data.local.entity.MaterialPresetEntity(nome = "Silk", precoKg = 28.0, custoHora = 0.50, taxaFalha = 10.0)
+                    com.alex.gestor3d.data.local.entity.MaterialPresetEntity(nome = "PLA"),
+                    com.alex.gestor3d.data.local.entity.MaterialPresetEntity(nome = "PETG"),
+                    com.alex.gestor3d.data.local.entity.MaterialPresetEntity(nome = "ABS"),
+                    com.alex.gestor3d.data.local.entity.MaterialPresetEntity(nome = "TPU"),
+                    com.alex.gestor3d.data.local.entity.MaterialPresetEntity(nome = "Silk")
                 )
             )
         }

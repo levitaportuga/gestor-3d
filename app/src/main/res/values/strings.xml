@@ -41,9 +41,14 @@
     <string name="preset_cost_hour">Custo/h (%1$s)</string>
     <string name="preset_fail_rate">Taxa de Falha (%)</string>
     <string name="preset_delete">Excluir</string>
+    <string name="preset_save_current">Salvar no Preset</string>
     <string name="msg_preset_saved">Preset guardado ✓</string>
+    <string name="msg_preset_values_saved">Valores salvos no preset %1$s ✓</string>
+    <string name="msg_preset_loaded">Preset %1$s carregado ✓</string>
+    <string name="msg_preset_empty_selected">Preset %1$s selecionado. Preencha os valores e toque em "Salvar no Preset".</string>
     <string name="msg_preset_deleted">Preset removido.</string>
     <string name="msg_preset_applied">Material %1$s aplicado ✓</string>
+    <string name="settings_version_label">Versão %1$s</string>
 
     <string name="calc_res_filament">Filamento (Total):</string>
     <string name="calc_res_time">Tempo / Energia (Total):</string>

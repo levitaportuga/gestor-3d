@@ -41,9 +41,14 @@
     <string name="preset_cost_hour">Cost/h (%1$s)</string>
     <string name="preset_fail_rate">Failure Rate (%)</string>
     <string name="preset_delete">Delete</string>
+    <string name="preset_save_current">Save to Preset</string>
     <string name="msg_preset_saved">Preset saved ✓</string>
+    <string name="msg_preset_values_saved">Values saved to preset %1$s ✓</string>
+    <string name="msg_preset_loaded">Preset %1$s loaded ✓</string>
+    <string name="msg_preset_empty_selected">Preset %1$s selected. Fill in the values and tap "Save to Preset".</string>
     <string name="msg_preset_deleted">Preset removed.</string>
     <string name="msg_preset_applied">Material %1$s applied ✓</string>
+    <string name="settings_version_label">Version %1$s</string>
 
     <string name="calc_res_filament">Filament (Total):</string>
     <string name="calc_res_time">Time / Energy (Total):</string>
