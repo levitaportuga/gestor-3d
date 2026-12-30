@@ -1,0 +1,386 @@
+package com.alex.gestor3d.ui
+
+import android.app.Activity
+import android.app.PendingIntent
+import android.content.Intent
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.alex.gestor3d.data.local.entity.ClienteEntity
+import com.alex.gestor3d.data.local.entity.OrcamentoEntity
+import com.alex.gestor3d.data.local.entity.VendaEntity
+import com.alex.gestor3d.data.local.preferences.UserPreferences
+import com.alex.gestor3d.data.remote.DriveAuthState
+import com.alex.gestor3d.data.remote.DriveFileMeta
+import com.alex.gestor3d.data.repository.GestorRepository
+import com.alex.gestor3d.domain.model.CloudStatus
+import com.alex.gestor3d.domain.model.IdiomaApp
+import com.alex.gestor3d.domain.model.Moeda
+import com.alex.gestor3d.domain.model.PadroesCalculadora
+import com.alex.gestor3d.domain.model.TemaApp
+import com.alex.gestor3d.domain.usecase.NormalizarVendaUseCase
+import com.alex.gestor3d.domain.usecase.round2
+import com.alex.gestor3d.util.LocaleHelper
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+data class TransferDraft(
+    val item: String,
+    val qtd: Int,
+    val precoUnit: Double
+)
+
+enum class AppTab {
+    CALCULATOR, QUOTES, SALES, CLIENTS, SETTINGS
+}
+
+enum class PendingDriveAction {
+    SYNC, BACKUP, LIST_BACKUPS, RESTORE
+}
+
+class MainViewModel(
+    private val repository: GestorRepository
+) : ViewModel() {
+
+    val preferences: StateFlow<UserPreferences> = repository.preferencesFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, UserPreferences())
+
+    val vendas: StateFlow<List<VendaEntity>> = repository.vendasFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val orcamentos: StateFlow<List<OrcamentoEntity>> = repository.orcamentosFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val clientes: StateFlow<List<ClienteEntity>> = repository.clientesFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val cloudStatus: StateFlow<CloudStatus> = repository.cloudStatus
+
+    private val _currentTab = MutableStateFlow(AppTab.CALCULATOR)
+    val currentTab: StateFlow<AppTab> = _currentTab.asStateFlow()
+
+    private val _quoteDraft = MutableStateFlow<TransferDraft?>(null)
+    val quoteDraft: StateFlow<TransferDraft?> = _quoteDraft.asStateFlow()
+
+    private val _saleDraft = MutableStateFlow<TransferDraft?>(null)
+    val saleDraft: StateFlow<TransferDraft?> = _saleDraft.asStateFlow()
+
+    private val _driveBackups = MutableStateFlow<List<DriveFileMeta>>(emptyList())
+    val driveBackups: StateFlow<List<DriveFileMeta>> = _driveBackups.asStateFlow()
+
+    private val _isDriveBusy = MutableStateFlow(false)
+    val isDriveBusy: StateFlow<Boolean> = _isDriveBusy.asStateFlow()
+
+    private val _snackbarEvents = MutableSharedFlow<Int>()
+    val snackbarEvents = _snackbarEvents.asSharedFlow()
+
+    private val _snackbarTextEvents = MutableSharedFlow<String>()
+    val snackbarTextEvents = _snackbarTextEvents.asSharedFlow()
+
+    private val _driveResolutionRequest = MutableSharedFlow<PendingIntent>()
+    val driveResolutionRequest = _driveResolutionRequest.asSharedFlow()
+
+    private var pendingDriveAction: PendingDriveAction? = null
+    private var pendingRestoreFileId: String? = null
+
+    fun selectTab(tab: AppTab) {
+        _currentTab.value = tab
+    }
+
+    fun emitMessage(resId: Int) {
+        viewModelScope.launch { _snackbarEvents.emit(resId) }
+    }
+
+    fun emitTextMessage(text: String) {
+        viewModelScope.launch { _snackbarTextEvents.emit(text) }
+    }
+
+    fun todayDate(): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+    // === Calculadora ===
+    fun savePadroes(padroes: PadroesCalculadora) {
+        viewModelScope.launch {
+            repository.savePadroes(padroes)
+        }
+    }
+
+    fun sendToQuote(draft: TransferDraft) {
+        _quoteDraft.value = draft
+        _currentTab.value = AppTab.QUOTES
+    }
+
+    fun consumeQuoteDraft() {
+        _quoteDraft.value = null
+    }
+
+    fun sendToSale(draft: TransferDraft) {
+        _saleDraft.value = draft
+        _currentTab.value = AppTab.SALES
+    }
+
+    fun consumeSaleDraft() {
+        _saleDraft.value = null
+    }
+
+    // === Orçamentos ===
+    fun saveOrcamento(orcamento: OrcamentoEntity) {
+        viewModelScope.launch {
+            repository.upsertOrcamento(orcamento)
+        }
+    }
+
+    fun deleteOrcamento(id: Long) {
+        viewModelScope.launch {
+            repository.deleteOrcamento(id)
+        }
+    }
+
+    fun approveOrcamentoToSale(orcamento: OrcamentoEntity) {
+        viewModelScope.launch {
+            repository.upsertOrcamento(orcamento.copy(aprovado = true))
+            val novaVenda = VendaEntity(
+                id = System.currentTimeMillis(),
+                data = todayDate(),
+                cliente = orcamento.cliente,
+                item = orcamento.item,
+                qtd = orcamento.qtd.coerceAtLeast(1),
+                precoUnit = orcamento.precoUnit,
+                lucroTipo = orcamento.lucroTipo,
+                lucroValor = orcamento.lucroValor,
+                lucroCalculado = round2(orcamento.lucroCalculado),
+                valor = round2(orcamento.valor),
+                pagoMim = 0.0,
+                pagoVendedor = 0.0,
+                pago = false
+            )
+            repository.upsertVenda(novaVenda)
+            _currentTab.value = AppTab.SALES
+        }
+    }
+
+    // === Vendas ===
+    fun saveVenda(venda: VendaEntity) {
+        viewModelScope.launch {
+            repository.upsertVenda(venda)
+        }
+    }
+
+    fun deleteVenda(id: Long) {
+        viewModelScope.launch {
+            repository.deleteVenda(id)
+        }
+    }
+
+    fun applyPartialPayment(venda: VendaEntity, addMim: Double, addVend: Double): Boolean {
+        val n = NormalizarVendaUseCase.normalizar(
+            venda.qtd, venda.precoUnit, venda.lucroCalculado, venda.valor,
+            venda.pagoMim, venda.pagoVendedor, venda.pago
+        )
+        val newMim = round2(n.pagoMim + addMim)
+        val newVend = round2(n.pagoVendedor + addVend)
+        val updatedNorm = NormalizarVendaUseCase.normalizar(
+            venda.qtd, venda.precoUnit, venda.lucroCalculado, venda.valor,
+            newMim, newVend, false
+        )
+        viewModelScope.launch {
+            repository.upsertVenda(
+                venda.copy(
+                    pagoMim = newMim,
+                    pagoVendedor = newVend,
+                    pago = updatedNorm.estaPago
+                )
+            )
+        }
+        return updatedNorm.estaPago
+    }
+
+    fun toggleFullPayment(venda: VendaEntity, markPaid: Boolean) {
+        val n = NormalizarVendaUseCase.normalizar(
+            venda.qtd, venda.precoUnit, venda.lucroCalculado, venda.valor,
+            venda.pagoMim, venda.pagoVendedor, venda.pago
+        )
+        val updated = if (markPaid) {
+            venda.copy(pagoMim = n.subtotal, pagoVendedor = n.lucroCalc, pago = true)
+        } else {
+            venda.copy(pagoMim = 0.0, pagoVendedor = 0.0, pago = false)
+        }
+        viewModelScope.launch {
+            repository.upsertVenda(updated)
+        }
+    }
+
+    // === Clientes ===
+    fun saveCliente(cliente: ClienteEntity) {
+        viewModelScope.launch {
+            repository.upsertCliente(cliente)
+        }
+    }
+
+    fun deleteCliente(id: Long) {
+        viewModelScope.launch {
+            repository.deleteCliente(id)
+        }
+    }
+
+    // === Configurações ===
+    fun setMoeda(moeda: Moeda) {
+        viewModelScope.launch { repository.setMoeda(moeda) }
+    }
+
+    fun setIdioma(idioma: IdiomaApp) {
+        viewModelScope.launch {
+            repository.setIdioma(idioma)
+            LocaleHelper.applyLanguage(idioma)
+        }
+    }
+
+    fun setTema(tema: TemaApp) {
+        viewModelScope.launch { repository.setTema(tema) }
+    }
+
+    // === Google Auth & Drive ===
+    fun signInWithGoogle(activity: Activity, onError: (String) -> Unit) {
+        viewModelScope.launch {
+            _isDriveBusy.value = true
+            val signInResult = repository.authManager.signInWithGoogle(activity)
+            if (signInResult.isFailure) {
+                _isDriveBusy.value = false
+                onError(signInResult.exceptionOrNull()?.message ?: "Auth error")
+                return@launch
+            }
+            val user = signInResult.getOrNull()!!
+            repository.preferences.setGoogleAccount(user.email, user.displayName)
+            _isDriveBusy.value = false
+            triggerDriveAction(PendingDriveAction.SYNC, onSuccess = {}, onError = onError)
+        }
+    }
+
+    fun signOutGoogle() {
+        viewModelScope.launch {
+            repository.disconnectGoogle()
+            _driveBackups.value = emptyList()
+        }
+    }
+
+    fun triggerDriveAction(
+        action: PendingDriveAction,
+        restoreFileId: String? = null,
+        onSuccess: (String) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            _isDriveBusy.value = true
+            pendingDriveAction = action
+            pendingRestoreFileId = restoreFileId
+
+            when (val auth = repository.authManager.authorizeDriveAppData()) {
+                is DriveAuthState.Authorized -> {
+                    executeDriveWithToken(auth.accessToken, action, restoreFileId, onSuccess, onError)
+                }
+                is DriveAuthState.NeedsResolution -> {
+                    _isDriveBusy.value = false
+                    _driveResolutionRequest.emit(auth.intentSender)
+                }
+                is DriveAuthState.Error -> {
+                    _isDriveBusy.value = false
+                    onError(auth.message)
+                }
+            }
+        }
+    }
+
+    fun handleDriveResolutionResult(
+        data: Intent?,
+        onSuccess: (String) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val token = repository.authManager.extractTokenFromActivityResult(data)
+        val action = pendingDriveAction
+        val restoreId = pendingRestoreFileId
+        if (token != null && action != null) {
+            viewModelScope.launch {
+                _isDriveBusy.value = true
+                executeDriveWithToken(token, action, restoreId, onSuccess, onError)
+            }
+        } else {
+            _isDriveBusy.value = false
+        }
+    }
+
+    private suspend fun executeDriveWithToken(
+        token: String,
+        action: PendingDriveAction,
+        restoreFileId: String?,
+        onSuccess: (String) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        try {
+            when (action) {
+                PendingDriveAction.SYNC -> {
+                    val res = repository.syncWithToken(token)
+                    if (res.isSuccess) onSuccess(res.getOrNull() ?: "ok")
+                    else onError(res.exceptionOrNull()?.message ?: "Sync error")
+                }
+                PendingDriveAction.BACKUP -> {
+                    val res = repository.createSnapshotBackup(token)
+                    if (res.isSuccess) {
+                        val list = repository.listDriveBackups(token).getOrNull()
+                        if (list != null) _driveBackups.value = list
+                        onSuccess("backup_ok")
+                    } else {
+                        onError(res.exceptionOrNull()?.message ?: "Backup error")
+                    }
+                }
+                PendingDriveAction.LIST_BACKUPS -> {
+                    val res = repository.listDriveBackups(token)
+                    if (res.isSuccess) {
+                        _driveBackups.value = res.getOrNull().orEmpty()
+                        onSuccess("listed")
+                    } else {
+                        onError(res.exceptionOrNull()?.message ?: "List error")
+                    }
+                }
+                PendingDriveAction.RESTORE -> {
+                    if (restoreFileId != null) {
+                        val res = repository.restoreBackupFile(token, restoreFileId)
+                        if (res.isSuccess) onSuccess("restored")
+                        else onError(res.exceptionOrNull()?.message ?: "Restore error")
+                    }
+                }
+            }
+        } finally {
+            _isDriveBusy.value = false
+        }
+    }
+
+    suspend fun exportSalesCsv(
+        headerTemplate: String,
+        statusPaid: String,
+        statusPartial: String,
+        statusPending: String
+    ): File? = repository.exportSalesCsv(
+        headerTemplate = headerTemplate,
+        statusPaid = statusPaid,
+        statusPartial = statusPartial,
+        statusPending = statusPending,
+        moeda = preferences.value.moeda
+    )
+
+    class Factory(private val repository: GestorRepository) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return MainViewModel(repository) as T
+        }
+    }
+}

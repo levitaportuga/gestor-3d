@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Topo do cubo isométrico (ciano) -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M54,30 L74,41.5 L54,53 L34,41.5 Z" />
+
+    <!-- Face esquerda do cubo (azul escuro) -->
+    <path
+        android:fillColor="#0284C7"
+        android:pathData="M34,43.5 L53,54.5 L53,77.5 L34,66.5 Z" />
+
+    <!-- Face direita do cubo (ardósia clara) -->
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M74,43.5 L55,54.5 L55,77.5 L74,66.5 Z" />
+
+    <!-- Detalhe de extrusora / camada 3D (laranja destaque) -->
+    <path
+        android:fillColor="#EA862A"
+        android:pathData="M50,22 L58,22 L56,28 L52,28 Z" />
+    <path
+        android:fillColor="#EA862A"
+        android:pathData="M48,19 L60,19 L60,22 L48,22 Z" />
+
+    <!-- Linha de camada sutil no cubo -->
+    <path
+        android:strokeColor="#12151B"
+        android:strokeWidth="1.4"
+        android:pathData="M34,55 L53,66 M55,66 L74,55" />
+</vector>

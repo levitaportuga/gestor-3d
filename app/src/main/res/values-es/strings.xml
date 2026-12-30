@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Gestor 3D</string>
+
+    <!-- Navegación -->
+    <string name="nav_calculator">Calculadora</string>
+    <string name="nav_quotes">Presupuestos</string>
+    <string name="nav_sales">Ventas</string>
+    <string name="nav_clients">Clientes</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <!-- Estado Nube -->
+    <string name="cloud_offline">Sin conexión</string>
+    <string name="cloud_online">En línea</string>
+    <string name="cloud_syncing">Sincronizando…</string>
+    <string name="cloud_disconnected">Desconectado</string>
+
+    <!-- Calculadora 3D -->
+    <string name="calc_title">Calcular Precio de Pieza</string>
+    <string name="calc_save_defaults">Guardar Valores</string>
+    <string name="calc_piece_name">Nombre de la Pieza (opcional)</string>
+    <string name="calc_piece_name_hint">Ej: Soporte auriculares, Jarrón geométrico</string>
+    <string name="calc_items_plate">Piezas por Cama</string>
+    <string name="calc_items_total">Total de Piezas</string>
+    <string name="calc_plate_weight">Peso de Cama (g)</string>
+    <string name="calc_filament_kg">Filamento (%1$s/kg) *</string>
+    <string name="calc_time_hours">Tiempo de Cama: Horas</string>
+    <string name="calc_time_minutes">Tiempo de Cama: Min</string>
+    <string name="calc_cost_hour">Costo/Hora (%1$s) *</string>
+    <string name="calc_extras">Extras de Cama (%1$s)</string>
+    <string name="calc_failure_rate">Tasa de Fallo (%%) *</string>
+    <string name="calc_profit_margin">Margen de Ganancia (%%) *</string>
+    <string name="calc_defaults_hint">* Los campos con asterisco se guardan al pulsar "Guardar Valores", pero puedes cambiarlos cuando quieras.</string>
+
+    <string name="calc_res_filament">Filamento (Total):</string>
+    <string name="calc_res_time">Tiempo / Energía (Total):</string>
+    <string name="calc_res_extras_fail">Extras + Fallo (Total):</string>
+    <string name="calc_res_unit_cost">Costo Unitario (por pieza):</string>
+    <string name="calc_res_total_cost">Costo Total del Pedido:</string>
+    <string name="calc_res_profit">Ganancia Estimada:</string>
+    <string name="calc_res_sale_price">PRECIO DE VENTA</string>
+    <string name="calc_res_per_unit">(%1$s por unidad)</string>
+
+    <string name="calc_send_quote">Enviar a Presupuesto</string>
+    <string name="calc_send_sale">Enviar a Venta</string>
+    <string name="calc_clear">Limpiar Calculadora</string>
+
+    <string name="msg_defaults_saved">Valores predeterminados guardados ✓</string>
+    <string name="msg_calc_first">Calcula primero el valor de una pieza.</string>
+    <string name="msg_sent_quote">Datos enviados a Nuevo Presupuesto ✓</string>
+    <string name="msg_sent_sale">Datos transferidos a Nueva Venta ✓</string>
+
+    <!-- Común Formularios / Filtros -->
+    <string name="field_date">Fecha (AAAA-MM-DD)</string>
+    <string name="field_client_name">Nombre del Cliente</string>
+    <string name="field_client_hint">Ej: María García</string>
+    <string name="field_item">Artículo Impreso</string>
+    <string name="field_item_hint">Ej: Soporte mando PS5</string>
+    <string name="field_qty">Cant. Piezas</string>
+    <string name="field_unit_price">Precio Unitario (%1$s)</string>
+    <string name="field_seller_profit">Ganancia del Vendedor</string>
+    <string name="profit_none">Sin recargo</string>
+    <string name="profit_percent">Porcentaje (%%)</string>
+    <string name="profit_fixed">Monto Fijo (%1$s)</string>
+    <string name="field_addition_percent">Recargo (%%)</string>
+    <string name="field_addition_fixed">Recargo (%1$s)</string>
+    <string name="summary_my_part">Mi Parte (Cant × Unitario):</string>
+    <string name="summary_seller_part">Parte del Vendedor:</string>
+    <string name="action_cancel_edit">Cancelar Edición</string>
+    <string name="action_edit">Editar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_confirm">Confirmar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="msg_fill_required">Completa fecha, cliente, artículo y precio unitario.</string>
+    <string name="label_seller_tag">Vendedor: +%1$s</string>
+    <string name="label_qty_unit">Cant: %1$dx (%2$s/u)</string>
+
+    <!-- Presupuestos -->
+    <string name="quote_kpi_pending">Presupuestos Pendientes</string>
+    <string name="quote_kpi_approved">Aprobados</string>
+    <string name="quote_new_title">Nuevo Presupuesto</string>
+    <string name="quote_edit_title">Editar Presupuesto</string>
+    <string name="quote_save_btn">Guardar Presupuesto</string>
+    <string name="quote_update_btn">Actualizar Presupuesto</string>
+    <string name="quote_total_label">TOTAL DEL PRESUPUESTO</string>
+    <string name="quote_filter_all">Todos</string>
+    <string name="quote_filter_pending">Pendientes</string>
+    <string name="quote_filter_approved">Aprobados</string>
+    <string name="quote_search_hint">Buscar presupuesto por cliente o artículo…</string>
+    <string name="quote_empty">No se encontraron presupuestos.</string>
+    <string name="quote_badge_approved">Aprobado ✓</string>
+    <string name="quote_btn_whatsapp">WhatsApp</string>
+    <string name="quote_btn_send_sales">Enviar a Ventas</string>
+    <string name="quote_btn_resend_sales">Reenviar Venta</string>
+    <string name="quote_confirm_delete_title">Eliminar Presupuesto</string>
+    <string name="quote_confirm_delete_msg">¿Seguro que deseas eliminar este presupuesto?</string>
+    <string name="quote_confirm_approve_title">Aprobar Presupuesto</string>
+    <string name="quote_confirm_approve_msg">¿Aprobar el presupuesto de %1$s (%2$s) y enviarlo a Ventas?</string>
+    <string name="quote_confirm_reapprove_msg">Este presupuesto ya está Aprobado. ¿Deseas enviarlo nuevamente a Ventas?</string>
+    <string name="msg_quote_saved">Presupuesto guardado ✓</string>
+    <string name="msg_quote_updated">Presupuesto actualizado ✓</string>
+    <string name="msg_quote_deleted">Presupuesto eliminado.</string>
+    <string name="msg_quote_approved">Presupuesto aprobado y enviado a Ventas ✓</string>
+    <string name="msg_quote_copied">Presupuesto copiado para WhatsApp ✓</string>
+    <string name="whatsapp_quote_template">¡Hola %1$s! Aquí tienes el presupuesto de impresión 3D:\n\n• Artículo: %2$s\n• Cantidad: %3$dx\n%4$s• Valor Total: *%5$s*\n\n¡Cualquier duda, estoy a tu disposición!</string>
+    <string name="whatsapp_quote_unit_line">• Precio unitario: %1$s\n</string>
+
+    <!-- Ventas -->
+    <string name="sales_kpi_receivable">Por Cobrar (Total)</string>
+    <string name="sales_kpi_received">Cobrado (Total)</string>
+    <string name="sales_kpi_for_me">Para Mí</string>
+    <string name="sales_kpi_for_seller">Para el Vendedor</string>
+    <string name="sales_kpi_missing">Falta: %1$s</string>
+    <string name="sale_new_title">Nueva Venta</string>
+    <string name="sale_edit_title">Editar Venta</string>
+    <string name="sale_save_btn">Registrar Venta</string>
+    <string name="sale_update_btn">Actualizar Venta</string>
+    <string name="sale_paid_full">Pagado totalmente</string>
+    <string name="sale_paid_full_hint">(o ingresa el anticipo abajo)</string>
+    <string name="sale_paid_me">Pagado para Mí (%1$s)</string>
+    <string name="sale_paid_seller">Pagado al Vendedor (%1$s)</string>
+    <string name="sale_final_value">VALOR FINAL</string>
+    <string name="sale_already_paid">Ya Pagado / Anticipo:</string>
+    <string name="sale_remaining">Falta Pagar:</string>
+    <string name="sale_filter_all">Todas</string>
+    <string name="sale_filter_pending">Pendientes</string>
+    <string name="sale_filter_paid">Pagadas</string>
+    <string name="sale_search_hint">Buscar por cliente o artículo…</string>
+    <string name="sale_empty">No se encontraron ventas.</string>
+    <string name="sale_status_paid">Pagado ✓</string>
+    <string name="sale_status_partial">Parcial</string>
+    <string name="sale_status_pending">Pendiente</string>
+    <string name="sale_missing_tag">Falta %1$s</string>
+    <string name="sale_split_mine">Mi Parte:</string>
+    <string name="sale_split_seller">Vendedor:</string>
+    <string name="sale_split_progress">Pagado %1$s / %2$s</string>
+    <string name="sale_btn_add_pay">+ Pago</string>
+    <string name="sale_partial_title">Abonar Pago / Anticipo</string>
+    <string name="sale_partial_me">Para Mí (%1$s)</string>
+    <string name="sale_partial_seller">Para Vendedor (%1$s)</string>
+    <string name="sale_partial_confirm">Confirmar Pago</string>
+    <string name="sale_confirm_delete_title">Eliminar Venta</string>
+    <string name="sale_confirm_delete_msg">¿Seguro que deseas eliminar esta venta?</string>
+    <string name="sale_confirm_unpay_title">Marcar como Pendiente</string>
+    <string name="sale_confirm_unpay_msg">¿Marcar esta venta como pendiente y reiniciar pagos?</string>
+    <string name="msg_sale_saved">Venta registrada ✓</string>
+    <string name="msg_sale_updated">Venta actualizada ✓</string>
+    <string name="msg_sale_deleted">Venta eliminada.</string>
+    <string name="msg_pay_enter_value">Ingresa un monto para abonar.</string>
+    <string name="msg_pay_partial_ok">Pago parcial registrado ✓</string>
+    <string name="msg_pay_full_ok">Venta pagada totalmente ✓</string>
+    <string name="msg_sale_marked_pending">Venta marcada como Pendiente.</string>
+
+    <!-- Clientes -->
+    <string name="clients_title">Clientes</string>
+    <string name="clients_add">Nuevo Cliente</string>
+    <string name="clients_edit">Editar Cliente</string>
+    <string name="clients_search_hint">Buscar cliente por nombre o teléfono…</string>
+    <string name="clients_phone">Teléfono / WhatsApp (opcional)</string>
+    <string name="clients_notes">Notas (opcional)</string>
+    <string name="clients_empty">Aún no hay clientes registrados. Los clientes de presupuestos y ventas también aparecen aquí.</string>
+    <string name="clients_stats">%1$d ventas • %2$d presupuestos • Total: %3$s</string>
+    <string name="clients_confirm_delete">¿Eliminar este cliente de la lista?</string>
+    <string name="msg_client_saved">Cliente guardado ✓</string>
+    <string name="msg_client_deleted">Cliente eliminado.</string>
+
+    <!-- Ajustes, Moneda, Idioma, Google Drive y CSV -->
+    <string name="settings_title">Ajustes y Nube</string>
+    <string name="settings_appearance_title">Apariencia, Moneda e Idioma</string>
+    <string name="settings_theme">Tema de la App</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="theme_light">Claro</string>
+    <string name="settings_currency">Moneda Predeterminada</string>
+    <string name="settings_language">Idioma de la App</string>
+    <string name="lang_system">Seguir Sistema</string>
+    <string name="lang_pt">Português</string>
+    <string name="lang_en">English</string>
+    <string name="lang_es">Español</string>
+
+    <string name="settings_google_title">Cuenta Google y Copia en Drive</string>
+    <string name="settings_google_desc">Conecta tu cuenta de Google para guardar y restaurar ventas, presupuestos y clientes en JSON en la carpeta privada de la app (appDataFolder).</string>
+    <string name="settings_google_signin">Iniciar sesión con Google</string>
+    <string name="settings_google_signout">Cerrar sesión</string>
+    <string name="settings_google_sync">Sincronizar Ahora</string>
+    <string name="settings_google_backup">Crear Copia</string>
+    <string name="settings_google_restore">Restaurar Última Copia</string>
+    <string name="settings_google_connected_as">Conectado como %1$s</string>
+    <string name="settings_google_last_sync">Última sincronización: %1$s</string>
+    <string name="settings_google_never_synced">Nunca sincronizado</string>
+    <string name="settings_google_client_id_warning">Nota de configuración: define el WEB_CLIENT_ID de Google Cloud en GoogleAuthManager.kt para habilitar el inicio de sesión en producción.</string>
+
+    <string name="settings_export_title">Exportar Datos</string>
+    <string name="settings_export_csv">Exportar Ventas (CSV)</string>
+    <string name="msg_no_sales_export">No hay ventas para exportar.</string>
+    <string name="msg_sync_ok">Sincronizado con Google Drive ✓</string>
+    <string name="msg_backup_ok">Copia creada en Google Drive ✓</string>
+    <string name="msg_restore_ok">Datos restaurados desde Google Drive ✓</string>
+    <string name="msg_auth_error">Error al iniciar sesión con Google: %1$s</string>
+    <string name="msg_drive_error">Error en Google Drive: %1$s</string>
+    <string name="csv_header">Fecha;Cliente;Articulo;Cant;Precio Unit (%1$s);Mi Parte (%1$s);Parte Vendedor (%1$s);Valor Total (%1$s);Pagado Mi (%1$s);Pagado Vendedor (%1$s);Falta Pagar (%1$s);Estado</string>
+</resources>

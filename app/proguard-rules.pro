@@ -1,0 +1,3 @@
+-keep class com.alex.gestor3d.data.remote.** { *; }
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.**
