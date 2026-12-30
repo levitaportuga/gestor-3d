@@ -47,6 +47,9 @@ class GestorRepository(
     private val _cloudStatus = MutableStateFlow(CloudStatus.DISCONNECTED)
     val cloudStatus: StateFlow<CloudStatus> = _cloudStatus.asStateFlow()
 
+    private val _logoVersion = MutableStateFlow(0L)
+    val logoVersion: StateFlow<Long> = _logoVersion.asStateFlow()
+
     val vendasFlow: Flow<List<VendaEntity>> = db.vendaDao().observeAll()
     val orcamentosFlow: Flow<List<OrcamentoEntity>> = db.orcamentoDao().observeAll()
     val clientesFlow: Flow<List<ClienteEntity>> = db.clienteDao().observeAll()
@@ -107,6 +110,21 @@ class GestorRepository(
     suspend fun setStoreInfo(name: String, footer: String) {
         preferences.setStoreInfo(name, footer, System.currentTimeMillis())
         scheduleAutoSync()
+    }
+
+    suspend fun saveStoreLogo(uri: android.net.Uri): Boolean {
+        val ok = com.alex.gestor3d.util.StoreLogoManager.saveResizedPngFromUri(context, uri)
+        if (ok) {
+            _logoVersion.value = System.currentTimeMillis()
+            markDirtyAndScheduleSync()
+        }
+        return ok
+    }
+
+    suspend fun removeStoreLogo() {
+        com.alex.gestor3d.util.StoreLogoManager.deleteLogo(context)
+        _logoVersion.value = System.currentTimeMillis()
+        markDirtyAndScheduleSync()
     }
 
     suspend fun upsertOrcamento(orcamento: OrcamentoEntity) {
@@ -199,6 +217,7 @@ class GestorRepository(
             padroes = prefs.padroes,
             storeName = prefs.storeName,
             storeFooter = prefs.storeFooter,
+            storeLogoBase64 = com.alex.gestor3d.util.StoreLogoManager.encodeLogoToBase64(context),
             clientes = db.clienteDao().getAll().map { it.toDto() },
             orcamentos = db.orcamentoDao().getAll().map { it.toDto() },
             vendas = db.vendaDao().getAll().map { it.toDto() },
@@ -223,7 +242,7 @@ class GestorRepository(
         val remote = remoteResult.getOrNull()
         return if (remote != null) {
             val remoteHasData = remote.vendas.isNotEmpty() || remote.orcamentos.isNotEmpty()
-            if (remote.updatedAt > localPrefs.updatedAt || (localEmpty && remoteHasData)) {
+            if (remote.updatedAt > localPrefs.updatedAt || (localEmpty && localPrefs.updatedAt == 0L && remoteHasData)) {
                 applyBackupPayload(remote)
                 preferences.setLastSyncAt(System.currentTimeMillis())
                 _cloudStatus.value = CloudStatus.ONLINE
@@ -309,6 +328,10 @@ class GestorRepository(
         preferences.savePadroes(payload.padroes, ts)
         if (payload.storeName.isNotBlank() || payload.storeFooter.isNotBlank()) {
             preferences.setStoreInfo(payload.storeName, payload.storeFooter, ts)
+        }
+        if (payload.storeLogoBase64.isNotBlank()) {
+            com.alex.gestor3d.util.StoreLogoManager.restoreLogoFromBase64(context, payload.storeLogoBase64)
+            _logoVersion.value = System.currentTimeMillis()
         }
     }
 

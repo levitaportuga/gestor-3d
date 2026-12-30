@@ -2,6 +2,7 @@ package com.alex.gestor3d.ui.screens.settings
 
 import android.app.Activity
 import android.content.Intent
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,12 +64,25 @@ fun ConfiguracoesScreen(
     viewModel: MainViewModel,
     prefs: UserPreferences,
     filamentoCount: Int,
+    logoVersion: Long,
     driveBackups: List<DriveFileMeta>,
     isDriveBusy: Boolean
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
     val scope = rememberCoroutineScope()
+
+    val logoPickerLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.saveStoreLogo(uri)
+        }
+    }
+
+    val logoBitmap = androidx.compose.runtime.remember(logoVersion) {
+        com.alex.gestor3d.util.StoreLogoManager.loadLogoBitmap(context)
+    }
 
     var storeNameInput by androidx.compose.runtime.saveable.rememberSaveable(prefs.storeName) {
         androidx.compose.runtime.mutableStateOf(prefs.storeName)
@@ -145,6 +159,53 @@ fun ConfiguracoesScreen(
                     label = { Text(stringResource(R.string.settings_store_footer)) },
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                Text(
+                    text = stringResource(R.string.settings_store_logo_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                if (logoBitmap != null) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                    ) {
+                        androidx.compose.foundation.Image(
+                            bitmap = logoBitmap.asImageBitmap(),
+                            contentDescription = stringResource(R.string.settings_store_logo_title),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(84.dp)
+                                .padding(8.dp)
+                        )
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { logoPickerLauncher.launch(arrayOf("image/png")) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(stringResource(R.string.settings_store_logo_select))
+                    }
+                    if (logoBitmap != null) {
+                        OutlinedButton(
+                            onClick = { viewModel.removeStoreLogo() },
+                            border = BorderStroke(1.dp, DangerRed),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerRed),
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(stringResource(R.string.settings_store_logo_remove))
+                        }
+                    }
+                }
+
                 Button(
                     onClick = {
                         viewModel.setStoreInfo(storeNameInput.trim(), storeFooterInput.trim())

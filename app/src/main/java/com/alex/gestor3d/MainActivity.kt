@@ -70,6 +70,7 @@ class MainActivity : AppCompatActivity() {
             val presets by viewModel.presets.collectAsStateWithLifecycle()
             val filamentos by viewModel.filamentos.collectAsStateWithLifecycle()
             val cloudStatus by viewModel.cloudStatus.collectAsStateWithLifecycle()
+            val logoVersion by viewModel.logoVersion.collectAsStateWithLifecycle()
             val currentTab by viewModel.currentTab.collectAsStateWithLifecycle()
             val showFilamentos by viewModel.showFilamentos.collectAsStateWithLifecycle()
             val quoteDraft by viewModel.quoteDraft.collectAsStateWithLifecycle()
@@ -265,6 +266,7 @@ class MainActivity : AppCompatActivity() {
                                     viewModel = viewModel,
                                     prefs = prefs,
                                     filamentoCount = filamentos.size,
+                                    logoVersion = logoVersion,
                                     driveBackups = driveBackups,
                                     isDriveBusy = isDriveBusy
                                 )

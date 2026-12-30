@@ -189,6 +189,7 @@ data class BackupPayload(
     val padroes: PadroesCalculadora = PadroesCalculadora(),
     val storeName: String = "",
     val storeFooter: String = "",
+    val storeLogoBase64: String = "",
     val clientes: List<ClienteBackupDto> = emptyList(),
     val orcamentos: List<OrcamentoBackupDto> = emptyList(),
     val vendas: List<VendaBackupDto> = emptyList(),

@@ -236,6 +236,12 @@
     <string name="settings_store_name">Nome da Loja / Negócio (opcional)</string>
     <string name="settings_store_footer">Contato / Rodapé padrão (opcional)</string>
     <string name="settings_store_save">Guardar Dados da Loja</string>
+    <string name="settings_store_logo_title">Logo do Orçamento (PNG)</string>
+    <string name="settings_store_logo_select">Selecionar PNG</string>
+    <string name="settings_store_logo_remove">Remover Logo</string>
+    <string name="msg_logo_saved">Logo guardado ✓</string>
+    <string name="msg_logo_removed">Logo removido.</string>
+    <string name="msg_logo_error">Não foi possível carregar o PNG.</string>
     <string name="msg_store_saved">Dados da loja guardados ✓</string>
     <string name="quote_btn_pdf">PDF</string>
     <string name="pdf_title">ORÇAMENTO DE IMPRESSÃO 3D</string>

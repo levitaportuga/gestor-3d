@@ -74,6 +74,7 @@ class MainViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val cloudStatus: StateFlow<CloudStatus> = repository.cloudStatus
+    val logoVersion: StateFlow<Long> = repository.logoVersion
 
     private val _currentTab = MutableStateFlow(AppTab.CALCULATOR)
     val currentTab: StateFlow<AppTab> = _currentTab.asStateFlow()
@@ -158,41 +159,55 @@ class MainViewModel(
 
     // === Presets de Materiais ===
     fun savePreset(preset: com.alex.gestor3d.data.local.entity.MaterialPresetEntity) {
-        viewModelScope.launch { repository.upsertPreset(preset) }
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { repository.upsertPreset(preset) }
     }
 
     fun deletePreset(id: Long) {
-        viewModelScope.launch { repository.deletePreset(id) }
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { repository.deletePreset(id) }
     }
 
     // === Filamentos (Stock) ===
     fun saveFilamento(spool: com.alex.gestor3d.data.local.entity.FilamentSpoolEntity) {
-        viewModelScope.launch { repository.upsertFilamento(spool) }
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { repository.upsertFilamento(spool) }
     }
 
     fun deleteFilamento(id: Long) {
-        viewModelScope.launch { repository.deleteFilamento(id) }
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { repository.deleteFilamento(id) }
     }
 
     fun setStoreInfo(name: String, footer: String) {
-        viewModelScope.launch { repository.setStoreInfo(name, footer) }
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { repository.setStoreInfo(name, footer) }
+    }
+
+    fun saveStoreLogo(uri: android.net.Uri) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val ok = repository.saveStoreLogo(uri)
+            emitMessage(if (ok) com.alex.gestor3d.R.string.msg_logo_saved else com.alex.gestor3d.R.string.msg_logo_error)
+        }
+    }
+
+    fun removeStoreLogo() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            repository.removeStoreLogo()
+            emitMessage(com.alex.gestor3d.R.string.msg_logo_removed)
+        }
     }
 
     // === Orçamentos ===
     fun saveOrcamento(orcamento: OrcamentoEntity) {
-        viewModelScope.launch {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             repository.upsertOrcamento(orcamento)
         }
     }
 
     fun deleteOrcamento(id: Long) {
-        viewModelScope.launch {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             repository.deleteOrcamento(id)
         }
     }
 
     fun approveOrcamentoToSale(orcamento: OrcamentoEntity, deductStock: Boolean = true) {
-        viewModelScope.launch {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             repository.upsertOrcamento(orcamento.copy(aprovado = true))
             val novaVenda = VendaEntity(
                 id = System.currentTimeMillis(),
@@ -223,7 +238,7 @@ class MainViewModel(
 
     // === Vendas ===
     fun saveVenda(venda: VendaEntity, deductStock: Boolean = false) {
-        viewModelScope.launch {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             repository.upsertVenda(venda)
             if (deductStock && venda.filamentoId != null && venda.pesoGastoG > 0.0) {
                 repository.deductFilamentStock(venda.filamentoId, venda.pesoGastoG)
@@ -232,7 +247,7 @@ class MainViewModel(
     }
 
     fun deleteVenda(id: Long) {
-        viewModelScope.launch {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             repository.deleteVenda(id)
         }
     }
@@ -241,7 +256,7 @@ class MainViewModel(
         venda: VendaEntity,
         status: com.alex.gestor3d.domain.model.StatusProducao
     ) {
-        viewModelScope.launch {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             repository.upsertVenda(venda.copy(statusProducao = status.key))
         }
     }
@@ -257,7 +272,7 @@ class MainViewModel(
             venda.qtd, venda.precoUnit, venda.lucroCalculado, venda.valor,
             newMim, newVend, false
         )
-        viewModelScope.launch {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             repository.upsertVenda(
                 venda.copy(
                     pagoMim = newMim,
@@ -279,20 +294,20 @@ class MainViewModel(
         } else {
             venda.copy(pagoMim = 0.0, pagoVendedor = 0.0, pago = false)
         }
-        viewModelScope.launch {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             repository.upsertVenda(updated)
         }
     }
 
     // === Clientes ===
     fun saveCliente(cliente: ClienteEntity) {
-        viewModelScope.launch {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             repository.upsertCliente(cliente)
         }
     }
 
     fun deleteCliente(id: Long) {
-        viewModelScope.launch {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             repository.deleteCliente(id)
         }
     }

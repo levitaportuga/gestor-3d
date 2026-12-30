@@ -3,6 +3,7 @@ package com.alex.gestor3d.util
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.alex.gestor3d.R
@@ -12,6 +13,11 @@ import java.io.File
 import java.io.FileOutputStream
 
 object PdfQuoteGenerator {
+    private const val LOGO_MAX_WIDTH = 120f
+    private const val LOGO_MAX_HEIGHT = 60f
+    private const val LOGO_LEFT = 40f
+    private const val LOGO_TOP = 23f
+
     fun generateQuotePdf(
         context: Context,
         orcamento: OrcamentoEntity,
@@ -35,14 +41,19 @@ object PdfQuoteGenerator {
 
         val titlePaint = Paint().apply {
             color = Color.WHITE
-            textSize = 22f
+            textSize = 20f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             isAntiAlias = true
         }
         val subHeaderPaint = Paint().apply {
             color = Color.parseColor("#38BDF8")
-            textSize = 12f
+            textSize = 11.5f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            isAntiAlias = true
+        }
+        val headerContactPaint = Paint().apply {
+            color = Color.parseColor("#CBD5E1")
+            textSize = 10f
             isAntiAlias = true
         }
         val labelPaint = Paint().apply {
@@ -73,13 +84,49 @@ object PdfQuoteGenerator {
         canvas.drawRect(0f, 0f, 595f, 110f, headerBgPaint)
         canvas.drawRect(0f, 106f, 595f, 110f, accentPaint)
 
+        val logoBitmap = StoreLogoManager.loadLogoBitmap(context)
+        val textStartX: Float
+        if (logoBitmap != null && logoBitmap.width > 0 && logoBitmap.height > 0) {
+            val scale = minOf(
+                LOGO_MAX_WIDTH / logoBitmap.width.toFloat(),
+                LOGO_MAX_HEIGHT / logoBitmap.height.toFloat()
+            )
+            val drawW = logoBitmap.width * scale
+            val drawH = logoBitmap.height * scale
+            val drawX = LOGO_LEFT + (LOGO_MAX_WIDTH - drawW) / 2f
+            val drawY = LOGO_TOP + (LOGO_MAX_HEIGHT - drawH) / 2f
+            val dstRect = RectF(drawX, drawY, drawX + drawW, drawY + drawH)
+            canvas.drawBitmap(logoBitmap, null, dstRect, Paint(Paint.FILTER_BITMAP_FLAG))
+            logoBitmap.recycle()
+            textStartX = LOGO_LEFT + LOGO_MAX_WIDTH + 16f
+        } else {
+            textStartX = 40f
+        }
+
         val businessTitle = storeName.trim().ifBlank { context.getString(R.string.app_name) }
-        canvas.drawText(businessTitle, 40f, 50f, titlePaint)
-        canvas.drawText(context.getString(R.string.pdf_title), 40f, 76f, subHeaderPaint)
+        val maxTitleChars = if (logoBitmap != null) 26 else 36
+        val displayBusiness = if (businessTitle.length > maxTitleChars) {
+            businessTitle.take(maxTitleChars - 3) + "..."
+        } else {
+            businessTitle
+        }
+        canvas.drawText(displayBusiness, textStartX, 44f, titlePaint)
+        canvas.drawText(context.getString(R.string.pdf_title), textStartX, 68f, subHeaderPaint)
+
+        val firstFooterLine = storeFooter.trim().lines().firstOrNull().orEmpty()
+        if (firstFooterLine.isNotBlank()) {
+            val maxContactChars = if (logoBitmap != null) 34 else 48
+            val displayContact = if (firstFooterLine.length > maxContactChars) {
+                firstFooterLine.take(maxContactChars - 3) + "..."
+            } else {
+                firstFooterLine
+            }
+            canvas.drawText(displayContact, textStartX, 88f, headerContactPaint)
+        }
 
         val dateText = context.getString(R.string.pdf_date, orcamento.data)
         val dateWidth = subHeaderPaint.measureText(dateText)
-        canvas.drawText(dateText, 555f - dateWidth, 76f, subHeaderPaint)
+        canvas.drawText(dateText, 555f - dateWidth, 68f, subHeaderPaint)
 
         // Dados do Cliente
         var y = 150f

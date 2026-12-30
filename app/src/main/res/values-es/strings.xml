@@ -236,6 +236,12 @@
     <string name="settings_store_name">Nombre de la Tienda / Negocio (opcional)</string>
     <string name="settings_store_footer">Contacto / Pie de página (opcional)</string>
     <string name="settings_store_save">Guardar Datos</string>
+    <string name="settings_store_logo_title">Logo del Presupuesto (PNG)</string>
+    <string name="settings_store_logo_select">Seleccionar PNG</string>
+    <string name="settings_store_logo_remove">Eliminar Logo</string>
+    <string name="msg_logo_saved">Logo guardado ✓</string>
+    <string name="msg_logo_removed">Logo eliminado.</string>
+    <string name="msg_logo_error">No se pudo cargar el PNG.</string>
     <string name="msg_store_saved">Datos de la tienda guardados ✓</string>
     <string name="quote_btn_pdf">PDF</string>
     <string name="pdf_title">PRESUPUESTO DE IMPRESIÓN 3D</string>

@@ -236,6 +236,12 @@
     <string name="settings_store_name">Store / Business Name (optional)</string>
     <string name="settings_store_footer">Contact / Default Footer (optional)</string>
     <string name="settings_store_save">Save Store Details</string>
+    <string name="settings_store_logo_title">Quote Logo (PNG)</string>
+    <string name="settings_store_logo_select">Select PNG</string>
+    <string name="settings_store_logo_remove">Remove Logo</string>
+    <string name="msg_logo_saved">Logo saved ✓</string>
+    <string name="msg_logo_removed">Logo removed.</string>
+    <string name="msg_logo_error">Could not load PNG image.</string>
     <string name="msg_store_saved">Store details saved ✓</string>
     <string name="quote_btn_pdf">PDF</string>
     <string name="pdf_title">3D PRINTING QUOTE</string>
