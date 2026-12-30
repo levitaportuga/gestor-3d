@@ -17,6 +17,12 @@ android {
         versionCode = 2
         versionName = "2.0.0"
 
+        buildConfigField(
+            "String",
+            "GOOGLE_WEB_CLIENT_ID",
+            "\"716552208731-tlp6v1ve7qjn7nghugfumnen45dei5i1.apps.googleusercontent.com\""
+        )
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
