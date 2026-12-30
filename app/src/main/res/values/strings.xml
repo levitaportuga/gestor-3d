@@ -234,6 +234,9 @@
     <!-- Loja / PDF -->
     <string name="settings_store_title">Dados da Loja (PDF de Orçamento)</string>
     <string name="settings_store_name">Nome da Loja / Negócio (opcional)</string>
+    <string name="settings_store_whatsapp">WhatsApp (ex: +351 912 345 678)</string>
+    <string name="settings_store_instagram">Instagram (ex: @minhaloja3d)</string>
+    <string name="settings_store_tiktok">TikTok (ex: @minhaloja3d)</string>
     <string name="settings_store_footer">Contato / Rodapé padrão (opcional)</string>
     <string name="settings_store_save">Guardar Dados da Loja</string>
     <string name="settings_store_logo_title">Logo do Orçamento (PNG)</string>
@@ -252,7 +255,7 @@
     <string name="pdf_unit">Unitário</string>
     <string name="pdf_total">Total</string>
     <string name="pdf_grand_total">VALOR TOTAL:</string>
-    <string name="pdf_notes_title">Observações / Contato:</string>
+    <string name="pdf_notes_title">Contatos / Redes Sociais:</string>
     <string name="pdf_error">Erro ao gerar PDF: %1$s</string>
 
     <!-- Controlo de Stock de Filamentos -->

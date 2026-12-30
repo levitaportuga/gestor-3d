@@ -246,7 +246,9 @@ class MainActivity : AppCompatActivity() {
                                     draft = quoteDraft,
                                     moeda = prefs.moeda,
                                     storeName = prefs.storeName,
-                                    storeFooter = prefs.storeFooter
+                                    storeWhatsapp = prefs.storeWhatsapp,
+                                    storeInstagram = prefs.storeInstagram,
+                                    storeTiktok = prefs.storeTiktok
                                 )
                                 AppTab.SALES -> VendasScreen(
                                     viewModel = viewModel,

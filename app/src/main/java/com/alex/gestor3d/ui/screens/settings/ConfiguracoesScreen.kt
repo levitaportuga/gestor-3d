@@ -87,8 +87,14 @@ fun ConfiguracoesScreen(
     var storeNameInput by androidx.compose.runtime.saveable.rememberSaveable(prefs.storeName) {
         androidx.compose.runtime.mutableStateOf(prefs.storeName)
     }
-    var storeFooterInput by androidx.compose.runtime.saveable.rememberSaveable(prefs.storeFooter) {
-        androidx.compose.runtime.mutableStateOf(prefs.storeFooter)
+    var storeWhatsappInput by androidx.compose.runtime.saveable.rememberSaveable(prefs.storeWhatsapp) {
+        androidx.compose.runtime.mutableStateOf(prefs.storeWhatsapp)
+    }
+    var storeInstagramInput by androidx.compose.runtime.saveable.rememberSaveable(prefs.storeInstagram) {
+        androidx.compose.runtime.mutableStateOf(prefs.storeInstagram)
+    }
+    var storeTiktokInput by androidx.compose.runtime.saveable.rememberSaveable(prefs.storeTiktok) {
+        androidx.compose.runtime.mutableStateOf(prefs.storeTiktok)
     }
 
     val lastSyncText = if (prefs.lastSyncAt > 0L) {
@@ -154,9 +160,27 @@ fun ConfiguracoesScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
                 androidx.compose.material3.OutlinedTextField(
-                    value = storeFooterInput,
-                    onValueChange = { storeFooterInput = it },
-                    label = { Text(stringResource(R.string.settings_store_footer)) },
+                    value = storeWhatsappInput,
+                    onValueChange = { storeWhatsappInput = it },
+                    label = { Text(stringResource(R.string.settings_store_whatsapp)) },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone
+                    ),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = storeInstagramInput,
+                    onValueChange = { storeInstagramInput = it },
+                    label = { Text(stringResource(R.string.settings_store_instagram)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = storeTiktokInput,
+                    onValueChange = { storeTiktokInput = it },
+                    label = { Text(stringResource(R.string.settings_store_tiktok)) },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -208,7 +232,12 @@ fun ConfiguracoesScreen(
 
                 Button(
                     onClick = {
-                        viewModel.setStoreInfo(storeNameInput.trim(), storeFooterInput.trim())
+                        viewModel.setStoreInfo(
+                            name = storeNameInput,
+                            whatsapp = storeWhatsappInput,
+                            instagram = storeInstagramInput,
+                            tiktok = storeTiktokInput
+                        )
                         viewModel.emitMessage(R.string.msg_store_saved)
                     },
                     modifier = Modifier.fillMaxWidth(),

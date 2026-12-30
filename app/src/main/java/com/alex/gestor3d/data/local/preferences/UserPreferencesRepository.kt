@@ -24,6 +24,9 @@ data class UserPreferences(
     val tema: TemaApp = TemaApp.ESCURO,
     val padroes: PadroesCalculadora = PadroesCalculadora(),
     val storeName: String = "",
+    val storeWhatsapp: String = "",
+    val storeInstagram: String = "",
+    val storeTiktok: String = "",
     val storeFooter: String = "",
     val updatedAt: Long = 0L,
     val googleEmail: String? = null,
@@ -41,6 +44,9 @@ class UserPreferencesRepository(private val context: Context) {
         val TAXA_FALHA = doublePreferencesKey("padrao_taxa_falha")
         val MARGEM_LUCRO = doublePreferencesKey("padrao_margem_lucro")
         val STORE_NAME = stringPreferencesKey("store_name")
+        val STORE_WHATSAPP = stringPreferencesKey("store_whatsapp")
+        val STORE_INSTAGRAM = stringPreferencesKey("store_instagram")
+        val STORE_TIKTOK = stringPreferencesKey("store_tiktok")
         val STORE_FOOTER = stringPreferencesKey("store_footer")
         val UPDATED_AT = longPreferencesKey("updated_at")
         val GOOGLE_EMAIL = stringPreferencesKey("google_email")
@@ -60,6 +66,9 @@ class UserPreferencesRepository(private val context: Context) {
                 margemLucro = prefs[Keys.MARGEM_LUCRO] ?: 100.0
             ),
             storeName = prefs[Keys.STORE_NAME] ?: "",
+            storeWhatsapp = prefs[Keys.STORE_WHATSAPP] ?: "",
+            storeInstagram = prefs[Keys.STORE_INSTAGRAM] ?: "",
+            storeTiktok = prefs[Keys.STORE_TIKTOK] ?: "",
             storeFooter = prefs[Keys.STORE_FOOTER] ?: "",
             updatedAt = prefs[Keys.UPDATED_AT] ?: 0L,
             googleEmail = prefs[Keys.GOOGLE_EMAIL],
@@ -82,9 +91,19 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { it[Keys.TEMA] = tema.key }
     }
 
-    suspend fun setStoreInfo(name: String, footer: String, updatedAt: Long) {
+    suspend fun setStoreInfo(
+        name: String,
+        whatsapp: String,
+        instagram: String,
+        tiktok: String,
+        footer: String,
+        updatedAt: Long
+    ) {
         context.dataStore.edit {
             it[Keys.STORE_NAME] = name
+            it[Keys.STORE_WHATSAPP] = whatsapp
+            it[Keys.STORE_INSTAGRAM] = instagram
+            it[Keys.STORE_TIKTOK] = tiktok
             it[Keys.STORE_FOOTER] = footer
             it[Keys.UPDATED_AT] = updatedAt
         }

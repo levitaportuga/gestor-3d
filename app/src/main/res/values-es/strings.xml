@@ -234,6 +234,9 @@
     <!-- Tienda / PDF -->
     <string name="settings_store_title">Datos de la Tienda (PDF de Presupuesto)</string>
     <string name="settings_store_name">Nombre de la Tienda / Negocio (opcional)</string>
+    <string name="settings_store_whatsapp">WhatsApp (ej: +351 912 345 678)</string>
+    <string name="settings_store_instagram">Instagram (ej: @mitienda3d)</string>
+    <string name="settings_store_tiktok">TikTok (ej: @mitienda3d)</string>
     <string name="settings_store_footer">Contacto / Pie de página (opcional)</string>
     <string name="settings_store_save">Guardar Datos</string>
     <string name="settings_store_logo_title">Logo del Presupuesto (PNG)</string>
@@ -252,7 +255,7 @@
     <string name="pdf_unit">Unitario</string>
     <string name="pdf_total">Total</string>
     <string name="pdf_grand_total">VALOR TOTAL:</string>
-    <string name="pdf_notes_title">Notas / Contacto:</string>
+    <string name="pdf_notes_title">Contactos / Redes Sociales:</string>
     <string name="pdf_error">Error al generar PDF: %1$s</string>
 
     <!-- Control de Stock de Filamentos -->

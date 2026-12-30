@@ -81,7 +81,9 @@ fun OrcamentosScreen(
     draft: TransferDraft?,
     moeda: Moeda,
     storeName: String,
-    storeFooter: String
+    storeWhatsapp: String,
+    storeInstagram: String,
+    storeTiktok: String
 ) {
     val context = LocalContext.current
 
@@ -562,7 +564,9 @@ fun OrcamentosScreen(
                                                 orcamento = o,
                                                 moeda = moeda,
                                                 storeName = storeName,
-                                                storeFooter = storeFooter
+                                                storeWhatsapp = storeWhatsapp,
+                                                storeInstagram = storeInstagram,
+                                                storeTiktok = storeTiktok
                                             )
                                             val uri = androidx.core.content.FileProvider.getUriForFile(
                                                 context,

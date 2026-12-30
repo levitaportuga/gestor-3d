@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import androidx.core.content.ContextCompat
 import com.alex.gestor3d.R
 import com.alex.gestor3d.data.local.entity.OrcamentoEntity
 import com.alex.gestor3d.domain.model.Moeda
@@ -17,13 +18,16 @@ object PdfQuoteGenerator {
     private const val LOGO_MAX_HEIGHT = 60f
     private const val LOGO_LEFT = 40f
     private const val LOGO_TOP = 23f
+    private const val SOCIAL_ICON_SIZE = 16
 
     fun generateQuotePdf(
         context: Context,
         orcamento: OrcamentoEntity,
         moeda: Moeda,
         storeName: String,
-        storeFooter: String
+        storeWhatsapp: String = "",
+        storeInstagram: String = "",
+        storeTiktok: String = ""
     ): File {
         val document = PdfDocument()
         val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create()
@@ -49,11 +53,6 @@ object PdfQuoteGenerator {
             color = Color.parseColor("#38BDF8")
             textSize = 11.5f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            isAntiAlias = true
-        }
-        val headerContactPaint = Paint().apply {
-            color = Color.parseColor("#CBD5E1")
-            textSize = 10f
             isAntiAlias = true
         }
         val labelPaint = Paint().apply {
@@ -85,48 +84,39 @@ object PdfQuoteGenerator {
         canvas.drawRect(0f, 106f, 595f, 110f, accentPaint)
 
         val logoBitmap = StoreLogoManager.loadLogoBitmap(context)
+        val hasLogo = logoBitmap != null && logoBitmap.width > 0 && logoBitmap.height > 0
         val textStartX: Float
-        if (logoBitmap != null && logoBitmap.width > 0 && logoBitmap.height > 0) {
+        if (hasLogo) {
+            val bmp = logoBitmap!!
             val scale = minOf(
-                LOGO_MAX_WIDTH / logoBitmap.width.toFloat(),
-                LOGO_MAX_HEIGHT / logoBitmap.height.toFloat()
+                LOGO_MAX_WIDTH / bmp.width.toFloat(),
+                LOGO_MAX_HEIGHT / bmp.height.toFloat()
             )
-            val drawW = logoBitmap.width * scale
-            val drawH = logoBitmap.height * scale
+            val drawW = bmp.width * scale
+            val drawH = bmp.height * scale
             val drawX = LOGO_LEFT + (LOGO_MAX_WIDTH - drawW) / 2f
             val drawY = LOGO_TOP + (LOGO_MAX_HEIGHT - drawH) / 2f
             val dstRect = RectF(drawX, drawY, drawX + drawW, drawY + drawH)
-            canvas.drawBitmap(logoBitmap, null, dstRect, Paint(Paint.FILTER_BITMAP_FLAG))
-            logoBitmap.recycle()
+            canvas.drawBitmap(bmp, null, dstRect, Paint(Paint.FILTER_BITMAP_FLAG))
+            bmp.recycle()
             textStartX = LOGO_LEFT + LOGO_MAX_WIDTH + 16f
         } else {
             textStartX = 40f
         }
 
         val businessTitle = storeName.trim().ifBlank { context.getString(R.string.app_name) }
-        val maxTitleChars = if (logoBitmap != null) 26 else 36
+        val maxTitleChars = if (hasLogo) 26 else 36
         val displayBusiness = if (businessTitle.length > maxTitleChars) {
             businessTitle.take(maxTitleChars - 3) + "..."
         } else {
             businessTitle
         }
-        canvas.drawText(displayBusiness, textStartX, 44f, titlePaint)
-        canvas.drawText(context.getString(R.string.pdf_title), textStartX, 68f, subHeaderPaint)
-
-        val firstFooterLine = storeFooter.trim().lines().firstOrNull().orEmpty()
-        if (firstFooterLine.isNotBlank()) {
-            val maxContactChars = if (logoBitmap != null) 34 else 48
-            val displayContact = if (firstFooterLine.length > maxContactChars) {
-                firstFooterLine.take(maxContactChars - 3) + "..."
-            } else {
-                firstFooterLine
-            }
-            canvas.drawText(displayContact, textStartX, 88f, headerContactPaint)
-        }
+        canvas.drawText(displayBusiness, textStartX, 48f, titlePaint)
+        canvas.drawText(context.getString(R.string.pdf_title), textStartX, 74f, subHeaderPaint)
 
         val dateText = context.getString(R.string.pdf_date, orcamento.data)
         val dateWidth = subHeaderPaint.measureText(dateText)
-        canvas.drawText(dateText, 555f - dateWidth, 68f, subHeaderPaint)
+        canvas.drawText(dateText, 555f - dateWidth, 74f, subHeaderPaint)
 
         // Dados do Cliente
         var y = 150f
@@ -167,13 +157,29 @@ object PdfQuoteGenerator {
         val totalW = totalPaint.measureText(totalStr)
         canvas.drawText(totalStr, 540f - totalW, totalBoxY + 36f, totalPaint)
 
-        // Rodapé / Observações
-        if (storeFooter.isNotBlank()) {
-            val footerY = totalBoxY + 95f
-            canvas.drawText(context.getString(R.string.pdf_notes_title), 40f, footerY, labelPaint)
-            val lines = storeFooter.lines().take(5)
-            lines.forEachIndexed { idx, line ->
-                canvas.drawText(line, 40f, footerY + 22f + (idx * 18f), valuePaint)
+        // Contatos / Redes Sociais com ícones oficiais
+        val contacts = buildList {
+            val wpp = storeWhatsapp.trim()
+            if (wpp.isNotBlank()) add(R.drawable.ic_social_whatsapp to wpp)
+            val ig = normalizeSocial(storeInstagram)
+            if (ig.isNotBlank()) add(R.drawable.ic_social_instagram to ig)
+            val tt = normalizeSocial(storeTiktok)
+            if (tt.isNotBlank()) add(R.drawable.ic_social_tiktok to tt)
+        }
+
+        if (contacts.isNotEmpty()) {
+            val sectionY = totalBoxY + 95f
+            canvas.drawText(context.getString(R.string.pdf_notes_title), 40f, sectionY, labelPaint)
+            var rowTop = (sectionY + 14f).toInt()
+            contacts.forEach { (iconRes, text) ->
+                val drawable = ContextCompat.getDrawable(context, iconRes)
+                if (drawable != null) {
+                    drawable.setBounds(40, rowTop, 40 + SOCIAL_ICON_SIZE, rowTop + SOCIAL_ICON_SIZE)
+                    drawable.draw(canvas)
+                }
+                val textY = rowTop + 12.5f
+                canvas.drawText(text, 40f + SOCIAL_ICON_SIZE + 8f, textY, valuePaint)
+                rowTop += 26
             }
         }
 
@@ -185,5 +191,11 @@ object PdfQuoteGenerator {
         }
         document.close()
         return outFile
+    }
+
+    private fun normalizeSocial(raw: String): String {
+        val t = raw.trim()
+        if (t.isBlank()) return ""
+        return if (t.startsWith("@")) t else "@$t"
     }
 }

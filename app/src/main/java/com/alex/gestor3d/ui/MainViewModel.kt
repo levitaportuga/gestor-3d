@@ -175,8 +175,18 @@ class MainViewModel(
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { repository.deleteFilamento(id) }
     }
 
-    fun setStoreInfo(name: String, footer: String) {
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { repository.setStoreInfo(name, footer) }
+    fun setStoreInfo(name: String, whatsapp: String, instagram: String, tiktok: String) {
+        val normIg = normalizeSocialHandle(instagram)
+        val normTt = normalizeSocialHandle(tiktok)
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            repository.setStoreInfo(name.trim(), whatsapp.trim(), normIg, normTt)
+        }
+    }
+
+    private fun normalizeSocialHandle(raw: String): String {
+        val t = raw.trim()
+        if (t.isBlank()) return ""
+        return if (t.startsWith("@")) t else "@$t"
     }
 
     fun saveStoreLogo(uri: android.net.Uri) {

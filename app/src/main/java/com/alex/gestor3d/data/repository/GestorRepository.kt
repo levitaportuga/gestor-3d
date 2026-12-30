@@ -107,8 +107,14 @@ class GestorRepository(
         markDirtyAndScheduleSync()
     }
 
-    suspend fun setStoreInfo(name: String, footer: String) {
-        preferences.setStoreInfo(name, footer, System.currentTimeMillis())
+    suspend fun setStoreInfo(
+        name: String,
+        whatsapp: String,
+        instagram: String,
+        tiktok: String,
+        footer: String = ""
+    ) {
+        preferences.setStoreInfo(name, whatsapp, instagram, tiktok, footer, System.currentTimeMillis())
         scheduleAutoSync()
     }
 
@@ -216,6 +222,9 @@ class GestorRepository(
             updatedAt = prefs.updatedAt,
             padroes = prefs.padroes,
             storeName = prefs.storeName,
+            storeWhatsapp = prefs.storeWhatsapp,
+            storeInstagram = prefs.storeInstagram,
+            storeTiktok = prefs.storeTiktok,
             storeFooter = prefs.storeFooter,
             storeLogoBase64 = com.alex.gestor3d.util.StoreLogoManager.encodeLogoToBase64(context),
             clientes = db.clienteDao().getAll().map { it.toDto() },
@@ -326,8 +335,18 @@ class GestorRepository(
 
         val ts = if (payload.updatedAt > 0) payload.updatedAt else System.currentTimeMillis()
         preferences.savePadroes(payload.padroes, ts)
-        if (payload.storeName.isNotBlank() || payload.storeFooter.isNotBlank()) {
-            preferences.setStoreInfo(payload.storeName, payload.storeFooter, ts)
+        if (payload.storeName.isNotBlank() || payload.storeWhatsapp.isNotBlank() ||
+            payload.storeInstagram.isNotBlank() || payload.storeTiktok.isNotBlank() ||
+            payload.storeFooter.isNotBlank()
+        ) {
+            preferences.setStoreInfo(
+                payload.storeName,
+                payload.storeWhatsapp,
+                payload.storeInstagram,
+                payload.storeTiktok,
+                payload.storeFooter,
+                ts
+            )
         }
         if (payload.storeLogoBase64.isNotBlank()) {
             com.alex.gestor3d.util.StoreLogoManager.restoreLogoFromBase64(context, payload.storeLogoBase64)

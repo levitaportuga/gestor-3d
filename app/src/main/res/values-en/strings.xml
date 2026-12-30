@@ -234,6 +234,9 @@
     <!-- Store / PDF -->
     <string name="settings_store_title">Store Details (Quote PDF)</string>
     <string name="settings_store_name">Store / Business Name (optional)</string>
+    <string name="settings_store_whatsapp">WhatsApp (e.g. +351 912 345 678)</string>
+    <string name="settings_store_instagram">Instagram (e.g. @mystore3d)</string>
+    <string name="settings_store_tiktok">TikTok (e.g. @mystore3d)</string>
     <string name="settings_store_footer">Contact / Default Footer (optional)</string>
     <string name="settings_store_save">Save Store Details</string>
     <string name="settings_store_logo_title">Quote Logo (PNG)</string>
@@ -252,7 +255,7 @@
     <string name="pdf_unit">Unit</string>
     <string name="pdf_total">Total</string>
     <string name="pdf_grand_total">TOTAL AMOUNT:</string>
-    <string name="pdf_notes_title">Notes / Contact:</string>
+    <string name="pdf_notes_title">Contacts / Social Media:</string>
     <string name="pdf_error">Error generating PDF: %1$s</string>
 
     <!-- Filament Stock Control -->
