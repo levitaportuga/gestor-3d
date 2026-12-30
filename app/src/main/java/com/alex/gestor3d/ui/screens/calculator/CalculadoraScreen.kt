@@ -1,6 +1,8 @@
 package com.alex.gestor3d.ui.screens.calculator
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,15 +11,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -36,23 +49,30 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alex.gestor3d.R
+import com.alex.gestor3d.data.local.entity.MaterialPresetEntity
 import com.alex.gestor3d.domain.model.Moeda
 import com.alex.gestor3d.domain.model.PadroesCalculadora
 import com.alex.gestor3d.domain.usecase.Calculadora3DUseCase
+import com.alex.gestor3d.domain.usecase.round2
 import com.alex.gestor3d.ui.MainViewModel
 import com.alex.gestor3d.ui.TransferDraft
 import com.alex.gestor3d.ui.components.ResultLine
 import com.alex.gestor3d.ui.components.ResultTotalLine
+import com.alex.gestor3d.ui.theme.DangerRed
 import com.alex.gestor3d.ui.theme.SuccessGreen
 import com.alex.gestor3d.util.CurrencyFormatter
 import java.util.Locale
 
+@OptIn(ExperimentalFoundationApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun CalculadoraScreen(
     viewModel: MainViewModel,
     padroes: PadroesCalculadora,
+    presets: List<MaterialPresetEntity>,
+    filamentos: List<com.alex.gestor3d.data.local.entity.FilamentSpoolEntity>,
     moeda: Moeda
 ) {
     var nomePeca by rememberSaveable { mutableStateOf("") }
@@ -66,6 +86,11 @@ fun CalculadoraScreen(
     var extras by rememberSaveable { mutableStateOf("") }
     var taxaFalha by rememberSaveable { mutableStateOf(padroes.taxaFalha.toString()) }
     var margemLucro by rememberSaveable { mutableStateOf(padroes.margemLucro.toString()) }
+
+    var selectedPresetId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var selectedSpoolId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var editingPreset by remember { mutableStateOf<MaterialPresetEntity?>(null) }
+    var showPresetDialog by remember { mutableStateOf(false) }
 
     var padroesCarregados by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(padroes) {
@@ -104,6 +129,160 @@ fun CalculadoraScreen(
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Presets Rápidos de Materiais
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.presets_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { viewModel.openFilamentos() }) {
+                            Text(
+                                text = stringResource(R.string.filaments_manage_btn, filamentos.size),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        val selectedPreset = presets.find { it.id == selectedPresetId }
+                        if (selectedPreset != null) {
+                            IconButton(
+                                onClick = {
+                                    editingPreset = selectedPreset
+                                    showPresetDialog = true
+                                },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = stringResource(R.string.preset_edit),
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (filamentos.isNotEmpty()) {
+                    var spoolExpanded by remember { mutableStateOf(false) }
+                    val activeSpool = filamentos.find { it.id == selectedSpoolId }
+                    val spoolLabel = activeSpool?.let {
+                        "${it.nome} (${it.material} - ${it.pesoRestanteG.toInt()}g)"
+                    } ?: stringResource(R.string.calc_spool_none)
+
+                    androidx.compose.material3.ExposedDropdownMenuBox(
+                        expanded = spoolExpanded,
+                        onExpandedChange = { spoolExpanded = !spoolExpanded },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        OutlinedTextField(
+                            value = spoolLabel,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text(stringResource(R.string.calc_select_spool), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            trailingIcon = { androidx.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon(expanded = spoolExpanded) },
+                            singleLine = true,
+                            modifier = Modifier
+                                .menuAnchor(androidx.compose.material3.MenuAnchorType.PrimaryNotEditable)
+                                .fillMaxWidth()
+                        )
+                        ExposedDropdownMenu(
+                            expanded = spoolExpanded,
+                            onDismissRequest = { spoolExpanded = false }
+                        ) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(R.string.calc_spool_none)) },
+                                onClick = {
+                                    selectedSpoolId = null
+                                    spoolExpanded = false
+                                }
+                            )
+                            filamentos.forEach { spool ->
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text("${spool.nome} • ${spool.material} (${spool.pesoRestanteG.toInt()}g)") },
+                                    onClick = {
+                                        selectedSpoolId = spool.id
+                                        selectedPresetId = null
+                                        precoKg = spool.precoKg.toString()
+                                        spoolExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    items(presets, key = { it.id }) { preset ->
+                        val isSelected = selectedPresetId == preset.id
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = {
+                                selectedPresetId = preset.id
+                                precoKg = preset.precoKg.toString()
+                                custoHora = preset.custoHora.toString()
+                                taxaFalha = preset.taxaFalha.toString()
+                            },
+                            label = {
+                                Text(
+                                    text = "${preset.nome} (${moeda.simbolo}${preset.precoKg.toInt()})",
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.combinedClickable(
+                                        onClick = {
+                                            selectedPresetId = preset.id
+                                            precoKg = preset.precoKg.toString()
+                                            custoHora = preset.custoHora.toString()
+                                            taxaFalha = preset.taxaFalha.toString()
+                                        },
+                                        onLongClick = {
+                                            editingPreset = preset
+                                            showPresetDialog = true
+                                        }
+                                    )
+                                )
+                            }
+                        )
+                    }
+                    item {
+                        AssistChip(
+                            onClick = {
+                                editingPreset = null
+                                showPresetDialog = true
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Default.Add,
+                                    contentDescription = stringResource(R.string.preset_add),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            label = { Text(stringResource(R.string.preset_add), maxLines = 1, softWrap = false) }
+                        )
+                    }
+                }
+            }
+        }
+
+        // Formulário da Calculadora
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
@@ -149,17 +328,21 @@ fun CalculadoraScreen(
                 OutlinedTextField(
                     value = nomePeca,
                     onValueChange = { nomePeca = it },
-                    label = { Text(stringResource(R.string.calc_piece_name)) },
-                    placeholder = { Text(stringResource(R.string.calc_piece_name_hint)) },
+                    label = { Text(stringResource(R.string.calc_piece_name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    placeholder = { Text(stringResource(R.string.calc_piece_name_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     OutlinedTextField(
                         value = itensMesa,
                         onValueChange = { itensMesa = it },
-                        label = { Text(stringResource(R.string.calc_items_plate)) },
+                        label = { Text(stringResource(R.string.calc_items_plate), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -167,37 +350,48 @@ fun CalculadoraScreen(
                     OutlinedTextField(
                         value = itensTotal,
                         onValueChange = { itensTotal = it },
-                        label = { Text(stringResource(R.string.calc_items_total)) },
+                        label = { Text(stringResource(R.string.calc_items_total), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     OutlinedTextField(
                         value = pesoG,
                         onValueChange = { pesoG = it },
-                        label = { Text(stringResource(R.string.calc_plate_weight)) },
+                        label = { Text(stringResource(R.string.calc_plate_weight), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = precoKg,
-                        onValueChange = { precoKg = it },
-                        label = { Text(stringResource(R.string.calc_filament_kg, moeda.simbolo)) },
+                        onValueChange = {
+                            precoKg = it
+                            selectedPresetId = null
+                        },
+                        label = { Text(stringResource(R.string.calc_filament_kg, moeda.simbolo), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     OutlinedTextField(
                         value = horas,
                         onValueChange = { horas = it },
-                        label = { Text(stringResource(R.string.calc_time_hours)) },
+                        label = { Text(stringResource(R.string.calc_time_hours), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -205,18 +399,25 @@ fun CalculadoraScreen(
                     OutlinedTextField(
                         value = minutos,
                         onValueChange = { minutos = it },
-                        label = { Text(stringResource(R.string.calc_time_minutes)) },
+                        label = { Text(stringResource(R.string.calc_time_minutes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     OutlinedTextField(
                         value = custoHora,
-                        onValueChange = { custoHora = it },
-                        label = { Text(stringResource(R.string.calc_cost_hour, moeda.simbolo)) },
+                        onValueChange = {
+                            custoHora = it
+                            selectedPresetId = null
+                        },
+                        label = { Text(stringResource(R.string.calc_cost_hour, moeda.simbolo), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -224,18 +425,25 @@ fun CalculadoraScreen(
                     OutlinedTextField(
                         value = extras,
                         onValueChange = { extras = it },
-                        label = { Text(stringResource(R.string.calc_extras, moeda.simbolo)) },
+                        label = { Text(stringResource(R.string.calc_extras, moeda.simbolo), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     OutlinedTextField(
                         value = taxaFalha,
-                        onValueChange = { taxaFalha = it },
-                        label = { Text(stringResource(R.string.calc_failure_rate)) },
+                        onValueChange = {
+                            taxaFalha = it
+                            selectedPresetId = null
+                        },
+                        label = { Text(stringResource(R.string.calc_failure_rate), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -243,7 +451,7 @@ fun CalculadoraScreen(
                     OutlinedTextField(
                         value = margemLucro,
                         onValueChange = { margemLucro = it },
-                        label = { Text(stringResource(R.string.calc_profit_margin)) },
+                        label = { Text(stringResource(R.string.calc_profit_margin), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -309,6 +517,9 @@ fun CalculadoraScreen(
                     }
                 }
 
+                val pesoMesaNum = (pesoG.replace(",", ".").toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
+                val pesoGastoTotal = round2((pesoMesaNum / qtdMesa.toDouble()) * qtdTotal.toDouble())
+
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
@@ -320,7 +531,10 @@ fun CalculadoraScreen(
                                     TransferDraft(
                                         item = nomePeca.trim(),
                                         qtd = qtdTotal,
-                                        precoUnit = unitRounded
+                                        precoUnit = unitRounded,
+                                        custoProducao = round2(resultado.custoTotalPedido),
+                                        filamentoId = selectedSpoolId,
+                                        pesoGastoG = pesoGastoTotal
                                     )
                                 )
                                 viewModel.emitMessage(R.string.msg_sent_quote)
@@ -329,7 +543,7 @@ fun CalculadoraScreen(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text(stringResource(R.string.calc_send_quote), textAlign = TextAlign.Center)
+                        Text(stringResource(R.string.calc_send_quote), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
 
                     Button(
@@ -342,7 +556,10 @@ fun CalculadoraScreen(
                                     TransferDraft(
                                         item = nomePeca.trim(),
                                         qtd = qtdTotal,
-                                        precoUnit = unitRounded
+                                        precoUnit = unitRounded,
+                                        custoProducao = round2(resultado.custoTotalPedido),
+                                        filamentoId = selectedSpoolId,
+                                        pesoGastoG = pesoGastoTotal
                                     )
                                 )
                                 viewModel.emitMessage(R.string.msg_sent_sale)
@@ -355,7 +572,7 @@ fun CalculadoraScreen(
                         ),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text(stringResource(R.string.calc_send_sale), textAlign = TextAlign.Center)
+                        Text(stringResource(R.string.calc_send_sale), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -368,6 +585,8 @@ fun CalculadoraScreen(
                         horas = ""
                         minutos = ""
                         extras = ""
+                        selectedPresetId = null
+                        selectedSpoolId = null
                         precoKg = padroes.precoKg.toString()
                         custoHora = padroes.custoHora.toString()
                         taxaFalha = padroes.taxaFalha.toString()
@@ -380,5 +599,94 @@ fun CalculadoraScreen(
                 }
             }
         }
+    }
+
+    if (showPresetDialog) {
+        var pName by remember { mutableStateOf(editingPreset?.nome ?: "") }
+        var pKg by remember { mutableStateOf((editingPreset?.precoKg ?: 20.0).toString()) }
+        var pHora by remember { mutableStateOf((editingPreset?.custoHora ?: 0.50).toString()) }
+        var pFalha by remember { mutableStateOf((editingPreset?.taxaFalha ?: 10.0).toString()) }
+
+        AlertDialog(
+            onDismissRequest = { showPresetDialog = false },
+            title = {
+                Text(stringResource(if (editingPreset == null) R.string.preset_add else R.string.preset_edit))
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = pName,
+                        onValueChange = { pName = it },
+                        label = { Text(stringResource(R.string.preset_name), maxLines = 1) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = pKg,
+                        onValueChange = { pKg = it },
+                        label = { Text(stringResource(R.string.preset_price_kg, moeda.simbolo), maxLines = 1) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = pHora,
+                        onValueChange = { pHora = it },
+                        label = { Text(stringResource(R.string.preset_cost_hour, moeda.simbolo), maxLines = 1) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = pFalha,
+                        onValueChange = { pFalha = it },
+                        label = { Text(stringResource(R.string.preset_fail_rate), maxLines = 1) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val kg = pKg.replace(",", ".").toDoubleOrNull() ?: 20.0
+                    val ch = pHora.replace(",", ".").toDoubleOrNull() ?: 0.50
+                    val tf = pFalha.replace(",", ".").toDoubleOrNull() ?: 10.0
+                    if (pName.isNotBlank()) {
+                        viewModel.savePreset(
+                            MaterialPresetEntity(
+                                id = editingPreset?.id ?: 0L,
+                                nome = pName.trim(),
+                                precoKg = kg.coerceAtLeast(0.0),
+                                custoHora = ch.coerceAtLeast(0.0),
+                                taxaFalha = tf.coerceAtLeast(0.0)
+                            )
+                        )
+                        viewModel.emitMessage(R.string.msg_preset_saved)
+                        showPresetDialog = false
+                    }
+                }) {
+                    Text(stringResource(R.string.action_confirm))
+                }
+            },
+            dismissButton = {
+                Row {
+                    if (editingPreset != null) {
+                        TextButton(onClick = {
+                            val target = editingPreset!!
+                            viewModel.deletePreset(target.id)
+                            if (selectedPresetId == target.id) selectedPresetId = null
+                            viewModel.emitMessage(R.string.msg_preset_deleted)
+                            showPresetDialog = false
+                        }) {
+                            Text(stringResource(R.string.preset_delete), color = DangerRed)
+                        }
+                    }
+                    TextButton(onClick = { showPresetDialog = false }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                }
+            }
+        )
     }
 }

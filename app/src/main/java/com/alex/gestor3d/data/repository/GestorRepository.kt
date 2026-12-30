@@ -50,13 +50,62 @@ class GestorRepository(
     val vendasFlow: Flow<List<VendaEntity>> = db.vendaDao().observeAll()
     val orcamentosFlow: Flow<List<OrcamentoEntity>> = db.orcamentoDao().observeAll()
     val clientesFlow: Flow<List<ClienteEntity>> = db.clienteDao().observeAll()
+    val presetsFlow: Flow<List<com.alex.gestor3d.data.local.entity.MaterialPresetEntity>> = db.materialPresetDao().observeAll()
+    val filamentosFlow: Flow<List<com.alex.gestor3d.data.local.entity.FilamentSpoolEntity>> = db.filamentSpoolDao().observeAll()
     val preferencesFlow: Flow<UserPreferences> = preferences.preferencesFlow
 
     init {
         scope.launch {
             val prefs = preferences.getSnapshot()
             _cloudStatus.value = if (prefs.googleEmail != null) CloudStatus.OFFLINE else CloudStatus.DISCONNECTED
+            seedDefaultPresetsIfEmpty()
         }
+    }
+
+    private suspend fun seedDefaultPresetsIfEmpty() {
+        if (db.materialPresetDao().getAll().isEmpty()) {
+            db.materialPresetDao().insertAll(
+                listOf(
+                    com.alex.gestor3d.data.local.entity.MaterialPresetEntity(nome = "PLA", precoKg = 20.0, custoHora = 0.50, taxaFalha = 5.0),
+                    com.alex.gestor3d.data.local.entity.MaterialPresetEntity(nome = "PETG", precoKg = 24.0, custoHora = 0.55, taxaFalha = 10.0),
+                    com.alex.gestor3d.data.local.entity.MaterialPresetEntity(nome = "ABS", precoKg = 26.0, custoHora = 0.65, taxaFalha = 15.0),
+                    com.alex.gestor3d.data.local.entity.MaterialPresetEntity(nome = "Silk", precoKg = 28.0, custoHora = 0.50, taxaFalha = 10.0)
+                )
+            )
+        }
+    }
+
+    suspend fun upsertPreset(preset: com.alex.gestor3d.data.local.entity.MaterialPresetEntity) {
+        db.materialPresetDao().upsert(preset)
+        markDirtyAndScheduleSync()
+    }
+
+    suspend fun deletePreset(id: Long) {
+        db.materialPresetDao().deleteById(id)
+        markDirtyAndScheduleSync()
+    }
+
+    suspend fun upsertFilamento(spool: com.alex.gestor3d.data.local.entity.FilamentSpoolEntity) {
+        db.filamentSpoolDao().upsert(spool)
+        markDirtyAndScheduleSync()
+    }
+
+    suspend fun deleteFilamento(id: Long) {
+        db.filamentSpoolDao().deleteById(id)
+        markDirtyAndScheduleSync()
+    }
+
+    suspend fun deductFilamentStock(filamentoId: Long, pesoGastoG: Double) {
+        if (pesoGastoG <= 0.0) return
+        val spool = db.filamentSpoolDao().findById(filamentoId) ?: return
+        val novoRestante = (spool.pesoRestanteG - pesoGastoG).coerceAtLeast(0.0)
+        db.filamentSpoolDao().upsert(spool.copy(pesoRestanteG = novoRestante))
+        markDirtyAndScheduleSync()
+    }
+
+    suspend fun setStoreInfo(name: String, footer: String) {
+        preferences.setStoreInfo(name, footer, System.currentTimeMillis())
+        scheduleAutoSync()
     }
 
     suspend fun upsertOrcamento(orcamento: OrcamentoEntity) {
@@ -144,12 +193,16 @@ class GestorRepository(
     suspend fun buildBackupPayload(): BackupPayload {
         val prefs = preferences.getSnapshot()
         return BackupPayload(
-            version = 2,
+            version = 3,
             updatedAt = prefs.updatedAt,
             padroes = prefs.padroes,
+            storeName = prefs.storeName,
+            storeFooter = prefs.storeFooter,
             clientes = db.clienteDao().getAll().map { it.toDto() },
             orcamentos = db.orcamentoDao().getAll().map { it.toDto() },
-            vendas = db.vendaDao().getAll().map { it.toDto() }
+            vendas = db.vendaDao().getAll().map { it.toDto() },
+            presets = db.materialPresetDao().getAll().map { it.toDto() },
+            filamentos = db.filamentSpoolDao().getAll().map { it.toDto() }
         )
     }
 
@@ -237,8 +290,25 @@ class GestorRepository(
         db.orcamentoDao().insertAll(payload.orcamentos.map { OrcamentoEntity.fromDto(it) })
         db.clienteDao().insertAll(payload.clientes.map { ClienteEntity.fromDto(it) })
 
+        if (payload.presets.isNotEmpty()) {
+            db.materialPresetDao().deleteAll()
+            db.materialPresetDao().insertAll(
+                payload.presets.map { com.alex.gestor3d.data.local.entity.MaterialPresetEntity.fromDto(it) }
+            )
+        }
+
+        if (payload.filamentos.isNotEmpty()) {
+            db.filamentSpoolDao().deleteAll()
+            db.filamentSpoolDao().insertAll(
+                payload.filamentos.map { com.alex.gestor3d.data.local.entity.FilamentSpoolEntity.fromDto(it) }
+            )
+        }
+
         val ts = if (payload.updatedAt > 0) payload.updatedAt else System.currentTimeMillis()
         preferences.savePadroes(payload.padroes, ts)
+        if (payload.storeName.isNotBlank() || payload.storeFooter.isNotBlank()) {
+            preferences.setStoreInfo(payload.storeName, payload.storeFooter, ts)
+        }
     }
 
     suspend fun disconnectGoogle() {

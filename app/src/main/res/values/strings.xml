@@ -3,8 +3,8 @@
     <string name="app_name">Gestor 3D</string>
 
     <!-- Navegação -->
-    <string name="nav_calculator">Calculadora</string>
-    <string name="nav_quotes">Orçamentos</string>
+    <string name="nav_calculator">Calc</string>
+    <string name="nav_quotes">Orçam.</string>
     <string name="nav_sales">Vendas</string>
     <string name="nav_clients">Clientes</string>
     <string name="nav_settings">Ajustes</string>
@@ -20,17 +20,30 @@
     <string name="calc_save_defaults">Guardar Padrão</string>
     <string name="calc_piece_name">Nome da Peça (opcional)</string>
     <string name="calc_piece_name_hint">Ex: Suporte fones, Vaso geométrico</string>
-    <string name="calc_items_plate">Itens por Mesa</string>
-    <string name="calc_items_total">Total de Itens</string>
-    <string name="calc_plate_weight">Peso da Mesa (g)</string>
-    <string name="calc_filament_kg">Filamento (%1$s/kg) *</string>
-    <string name="calc_time_hours">Tempo da Mesa: Horas</string>
-    <string name="calc_time_minutes">Tempo da Mesa: Min</string>
-    <string name="calc_cost_hour">Custo/Hora (%1$s) *</string>
-    <string name="calc_extras">Extras da Mesa (%1$s)</string>
-    <string name="calc_failure_rate">Taxa de Falha (%%) *</string>
-    <string name="calc_profit_margin">Margem de Lucro (%%) *</string>
-    <string name="calc_defaults_hint">* Campos com asterisco ficam gravados ao tocar em "Guardar Padrão", mas podem ser alterados livremente a qualquer momento.</string>
+    <string name="calc_items_plate">Itens/Mesa</string>
+    <string name="calc_items_total">Total Itens</string>
+    <string name="calc_plate_weight">Peso (g)</string>
+    <string name="calc_filament_kg">Filamento (%1$s/kg)</string>
+    <string name="calc_time_hours">Horas</string>
+    <string name="calc_time_minutes">Minutos</string>
+    <string name="calc_cost_hour">Custo/h (%1$s)</string>
+    <string name="calc_extras">Extras (%1$s)</string>
+    <string name="calc_failure_rate">Falha (%)</string>
+    <string name="calc_profit_margin">Lucro (%)</string>
+    <string name="calc_defaults_hint">Toque em "Guardar Padrão" para salvar preço/kg, custo/h, falha e lucro como padrão.</string>
+
+    <!-- Presets de Materiais -->
+    <string name="presets_title">Materiais Rápidos</string>
+    <string name="preset_add">Novo Preset</string>
+    <string name="preset_edit">Editar Preset</string>
+    <string name="preset_name">Material (ex: PLA, PETG)</string>
+    <string name="preset_price_kg">Preço/kg (%1$s)</string>
+    <string name="preset_cost_hour">Custo/h (%1$s)</string>
+    <string name="preset_fail_rate">Taxa de Falha (%)</string>
+    <string name="preset_delete">Excluir</string>
+    <string name="msg_preset_saved">Preset guardado ✓</string>
+    <string name="msg_preset_deleted">Preset removido.</string>
+    <string name="msg_preset_applied">Material %1$s aplicado ✓</string>
 
     <string name="calc_res_filament">Filamento (Total):</string>
     <string name="calc_res_time">Tempo / Energia (Total):</string>
@@ -58,11 +71,12 @@
     <string name="field_item_hint">Ex: Suporte de comando PS5</string>
     <string name="field_qty">Qtd. Itens</string>
     <string name="field_unit_price">Preço Unitário (%1$s)</string>
+    <string name="field_production_cost">Custo Produção (%1$s)</string>
     <string name="field_seller_profit">Lucro do Vendedor</string>
     <string name="profit_none">Sem acréscimo</string>
-    <string name="profit_percent">Porcentagem (%%)</string>
+    <string name="profit_percent">Porcentagem (%)</string>
     <string name="profit_fixed">Valor Fixo (%1$s)</string>
-    <string name="field_addition_percent">Acréscimo (%%)</string>
+    <string name="field_addition_percent">Acréscimo (%)</string>
     <string name="field_addition_fixed">Acréscimo (%1$s)</string>
     <string name="summary_my_part">Minha Parte (Qtd × Unitário):</string>
     <string name="summary_seller_part">Parte do Vendedor:</string>
@@ -106,6 +120,18 @@
     <string name="whatsapp_quote_unit_line">• Valor unitário: %1$s\n</string>
 
     <!-- Vendas -->
+    <string name="monthly_summary_title">Resumo Financeiro Mensal</string>
+    <string name="monthly_revenue">Faturamento Total</string>
+    <string name="monthly_prod_cost">Custos de Produção</string>
+    <string name="monthly_commissions">Comissões de Vendedores</string>
+    <string name="monthly_net_profit">Lucro Líquido Real</string>
+
+    <string name="prod_status_queue">Na Fila</string>
+    <string name="prod_status_printing">A Imprimir</string>
+    <string name="prod_status_finishing">Acabamento</string>
+    <string name="prod_status_ready">Pronto/Entregue</string>
+    <string name="prod_filter_all">Todos Status</string>
+
     <string name="sales_kpi_receivable">A Receber (Total)</string>
     <string name="sales_kpi_received">Recebido (Total)</string>
     <string name="sales_kpi_for_me">Para Mim</string>
@@ -199,4 +225,44 @@
     <string name="msg_auth_error">Falha na autenticação Google: %1$s</string>
     <string name="msg_drive_error">Erro no Google Drive: %1$s</string>
     <string name="csv_header">Data;Cliente;Item;Qtd;Preco Unit (%1$s);Minha Parte (%1$s);Parte Vendedor (%1$s);Valor Total (%1$s);Pago Mim (%1$s);Pago Vendedor (%1$s);Falta Pagar (%1$s);Estado</string>
+
+    <!-- Loja / PDF -->
+    <string name="settings_store_title">Dados da Loja (PDF de Orçamento)</string>
+    <string name="settings_store_name">Nome da Loja / Negócio (opcional)</string>
+    <string name="settings_store_footer">Contato / Rodapé padrão (opcional)</string>
+    <string name="settings_store_save">Guardar Dados da Loja</string>
+    <string name="msg_store_saved">Dados da loja guardados ✓</string>
+    <string name="quote_btn_pdf">PDF</string>
+    <string name="pdf_title">ORÇAMENTO DE IMPRESSÃO 3D</string>
+    <string name="pdf_date">Data: %1$s</string>
+    <string name="pdf_client">Cliente: %1$s</string>
+    <string name="pdf_item">Item</string>
+    <string name="pdf_qty">Qtd</string>
+    <string name="pdf_unit">Unitário</string>
+    <string name="pdf_total">Total</string>
+    <string name="pdf_grand_total">VALOR TOTAL:</string>
+    <string name="pdf_notes_title">Observações / Contato:</string>
+    <string name="pdf_error">Erro ao gerar PDF: %1$s</string>
+
+    <!-- Controlo de Stock de Filamentos -->
+    <string name="filaments_title">Stock de Filamentos</string>
+    <string name="filaments_manage_btn">Gerir Rolos (%1$d)</string>
+    <string name="filament_add">Novo Rolo</string>
+    <string name="filament_edit">Editar Rolo</string>
+    <string name="filament_name">Nome / Marca (ex: Bambu PLA)</string>
+    <string name="filament_material">Material (ex: PLA, PETG, ABS, TPU)</string>
+    <string name="filament_color">Cor do Filamento</string>
+    <string name="filament_price_kg">Preço/kg (%1$s)</string>
+    <string name="filament_initial_g">Peso Inicial (g)</string>
+    <string name="filament_remaining_g">Peso Restante (g)</string>
+    <string name="filament_remaining_label">%1$dg / %2$dg</string>
+    <string name="filament_low_stock">Stock Baixo</string>
+    <string name="filament_empty">Nenhum rolo cadastrado. Toque em + para adicionar o seu primeiro filamento.</string>
+    <string name="filament_confirm_delete">Deseja excluir este rolo de filamento?</string>
+    <string name="msg_filament_saved">Rolo guardado ✓</string>
+    <string name="msg_filament_deleted">Rolo excluído.</string>
+    <string name="calc_select_spool">Rolo de Filamento (opcional)</string>
+    <string name="calc_spool_none">Nenhum (manual)</string>
+    <string name="stock_deduct_option">Descontar %1$dg do stock (%2$s)</string>
+    <string name="field_weight_spent">Peso gasto (g, opcional)</string>
 </resources>

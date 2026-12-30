@@ -3,7 +3,7 @@
     <string name="app_name">Gestor 3D</string>
 
     <!-- Navigation -->
-    <string name="nav_calculator">Calculator</string>
+    <string name="nav_calculator">Calc</string>
     <string name="nav_quotes">Quotes</string>
     <string name="nav_sales">Sales</string>
     <string name="nav_clients">Clients</string>
@@ -20,17 +20,30 @@
     <string name="calc_save_defaults">Save Defaults</string>
     <string name="calc_piece_name">Part Name (optional)</string>
     <string name="calc_piece_name_hint">E.g.: Headphone stand, Geometric vase</string>
-    <string name="calc_items_plate">Items per Plate</string>
+    <string name="calc_items_plate">Items/Plate</string>
     <string name="calc_items_total">Total Items</string>
-    <string name="calc_plate_weight">Plate Weight (g)</string>
-    <string name="calc_filament_kg">Filament (%1$s/kg) *</string>
-    <string name="calc_time_hours">Plate Time: Hours</string>
-    <string name="calc_time_minutes">Plate Time: Min</string>
-    <string name="calc_cost_hour">Cost/Hour (%1$s) *</string>
-    <string name="calc_extras">Plate Extras (%1$s)</string>
-    <string name="calc_failure_rate">Failure Rate (%%) *</string>
-    <string name="calc_profit_margin">Profit Margin (%%) *</string>
-    <string name="calc_defaults_hint">* Fields marked with an asterisk are saved when you tap "Save Defaults", and can still be edited anytime.</string>
+    <string name="calc_plate_weight">Weight (g)</string>
+    <string name="calc_filament_kg">Filament (%1$s/kg)</string>
+    <string name="calc_time_hours">Hours</string>
+    <string name="calc_time_minutes">Minutes</string>
+    <string name="calc_cost_hour">Cost/h (%1$s)</string>
+    <string name="calc_extras">Extras (%1$s)</string>
+    <string name="calc_failure_rate">Failure (%)</string>
+    <string name="calc_profit_margin">Profit (%)</string>
+    <string name="calc_defaults_hint">Tap "Save Defaults" to store price/kg, cost/h, failure and profit as defaults.</string>
+
+    <!-- Material Presets -->
+    <string name="presets_title">Quick Materials</string>
+    <string name="preset_add">New Preset</string>
+    <string name="preset_edit">Edit Preset</string>
+    <string name="preset_name">Material (e.g. PLA, PETG)</string>
+    <string name="preset_price_kg">Price/kg (%1$s)</string>
+    <string name="preset_cost_hour">Cost/h (%1$s)</string>
+    <string name="preset_fail_rate">Failure Rate (%)</string>
+    <string name="preset_delete">Delete</string>
+    <string name="msg_preset_saved">Preset saved ✓</string>
+    <string name="msg_preset_deleted">Preset removed.</string>
+    <string name="msg_preset_applied">Material %1$s applied ✓</string>
 
     <string name="calc_res_filament">Filament (Total):</string>
     <string name="calc_res_time">Time / Energy (Total):</string>
@@ -58,11 +71,12 @@
     <string name="field_item_hint">E.g.: PS5 controller stand</string>
     <string name="field_qty">Item Qty</string>
     <string name="field_unit_price">Unit Price (%1$s)</string>
+    <string name="field_production_cost">Production Cost (%1$s)</string>
     <string name="field_seller_profit">Seller Commission</string>
     <string name="profit_none">No markup</string>
-    <string name="profit_percent">Percentage (%%)</string>
+    <string name="profit_percent">Percentage (%)</string>
     <string name="profit_fixed">Fixed Amount (%1$s)</string>
-    <string name="field_addition_percent">Markup (%%)</string>
+    <string name="field_addition_percent">Markup (%)</string>
     <string name="field_addition_fixed">Markup (%1$s)</string>
     <string name="summary_my_part">My Share (Qty × Unit):</string>
     <string name="summary_seller_part">Seller Share:</string>
@@ -106,6 +120,18 @@
     <string name="whatsapp_quote_unit_line">• Unit price: %1$s\n</string>
 
     <!-- Sales -->
+    <string name="monthly_summary_title">Monthly Financial Summary</string>
+    <string name="monthly_revenue">Total Revenue</string>
+    <string name="monthly_prod_cost">Production Costs</string>
+    <string name="monthly_commissions">Seller Commissions</string>
+    <string name="monthly_net_profit">Real Net Profit</string>
+
+    <string name="prod_status_queue">In Queue</string>
+    <string name="prod_status_printing">Printing</string>
+    <string name="prod_status_finishing">Finishing</string>
+    <string name="prod_status_ready">Ready/Delivered</string>
+    <string name="prod_filter_all">All Status</string>
+
     <string name="sales_kpi_receivable">Receivable (Total)</string>
     <string name="sales_kpi_received">Received (Total)</string>
     <string name="sales_kpi_for_me">For Me</string>
@@ -199,4 +225,44 @@
     <string name="msg_auth_error">Google sign-in failed: %1$s</string>
     <string name="msg_drive_error">Google Drive error: %1$s</string>
     <string name="csv_header">Date;Client;Item;Qty;Unit Price (%1$s);My Share (%1$s);Seller Share (%1$s);Total Amount (%1$s);Paid Me (%1$s);Paid Seller (%1$s);Remaining (%1$s);Status</string>
+
+    <!-- Store / PDF -->
+    <string name="settings_store_title">Store Details (Quote PDF)</string>
+    <string name="settings_store_name">Store / Business Name (optional)</string>
+    <string name="settings_store_footer">Contact / Default Footer (optional)</string>
+    <string name="settings_store_save">Save Store Details</string>
+    <string name="msg_store_saved">Store details saved ✓</string>
+    <string name="quote_btn_pdf">PDF</string>
+    <string name="pdf_title">3D PRINTING QUOTE</string>
+    <string name="pdf_date">Date: %1$s</string>
+    <string name="pdf_client">Client: %1$s</string>
+    <string name="pdf_item">Item</string>
+    <string name="pdf_qty">Qty</string>
+    <string name="pdf_unit">Unit</string>
+    <string name="pdf_total">Total</string>
+    <string name="pdf_grand_total">TOTAL AMOUNT:</string>
+    <string name="pdf_notes_title">Notes / Contact:</string>
+    <string name="pdf_error">Error generating PDF: %1$s</string>
+
+    <!-- Filament Stock Control -->
+    <string name="filaments_title">Filament Stock</string>
+    <string name="filaments_manage_btn">Manage Spools (%1$d)</string>
+    <string name="filament_add">New Spool</string>
+    <string name="filament_edit">Edit Spool</string>
+    <string name="filament_name">Name / Brand (e.g. Bambu PLA)</string>
+    <string name="filament_material">Material (e.g. PLA, PETG, ABS, TPU)</string>
+    <string name="filament_color">Filament Color</string>
+    <string name="filament_price_kg">Price/kg (%1$s)</string>
+    <string name="filament_initial_g">Initial Weight (g)</string>
+    <string name="filament_remaining_g">Remaining Weight (g)</string>
+    <string name="filament_remaining_label">%1$dg / %2$dg</string>
+    <string name="filament_low_stock">Low Stock</string>
+    <string name="filament_empty">No spools registered. Tap + to add your first filament spool.</string>
+    <string name="filament_confirm_delete">Delete this filament spool?</string>
+    <string name="msg_filament_saved">Spool saved ✓</string>
+    <string name="msg_filament_deleted">Spool deleted.</string>
+    <string name="calc_select_spool">Filament Spool (optional)</string>
+    <string name="calc_spool_none">None (manual)</string>
+    <string name="stock_deduct_option">Deduct %1$dg from stock (%2$s)</string>
+    <string name="field_weight_spent">Weight spent (g, optional)</string>
 </resources>

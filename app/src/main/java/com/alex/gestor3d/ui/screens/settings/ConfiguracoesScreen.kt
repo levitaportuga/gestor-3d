@@ -27,7 +27,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -58,12 +62,20 @@ import java.util.Locale
 fun ConfiguracoesScreen(
     viewModel: MainViewModel,
     prefs: UserPreferences,
+    filamentoCount: Int,
     driveBackups: List<DriveFileMeta>,
     isDriveBusy: Boolean
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
     val scope = rememberCoroutineScope()
+
+    var storeNameInput by androidx.compose.runtime.saveable.rememberSaveable(prefs.storeName) {
+        androidx.compose.runtime.mutableStateOf(prefs.storeName)
+    }
+    var storeFooterInput by androidx.compose.runtime.saveable.rememberSaveable(prefs.storeFooter) {
+        androidx.compose.runtime.mutableStateOf(prefs.storeFooter)
+    }
 
     val lastSyncText = if (prefs.lastSyncAt > 0L) {
         SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(prefs.lastSyncAt))
@@ -78,6 +90,73 @@ fun ConfiguracoesScreen(
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // Atalho Stock de Filamentos
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(15.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.filaments_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Button(
+                    onClick = { viewModel.openFilamentos() },
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(stringResource(R.string.filaments_manage_btn, filamentoCount))
+                }
+            }
+        }
+
+        // Dados da Loja (PDF de Orçamento)
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(15.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_store_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = storeNameInput,
+                    onValueChange = { storeNameInput = it },
+                    label = { Text(stringResource(R.string.settings_store_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = storeFooterInput,
+                    onValueChange = { storeFooterInput = it },
+                    label = { Text(stringResource(R.string.settings_store_footer)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    onClick = {
+                        viewModel.setStoreInfo(storeNameInput.trim(), storeFooterInput.trim())
+                        viewModel.emitMessage(R.string.msg_store_saved)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(stringResource(R.string.settings_store_save))
+                }
+            }
+        }
         // Aparência, Moeda e Idioma
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),

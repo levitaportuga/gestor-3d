@@ -4,7 +4,10 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.alex.gestor3d.domain.model.ClienteBackupDto
+import com.alex.gestor3d.domain.model.FilamentSpoolBackupDto
+import com.alex.gestor3d.domain.model.MaterialPresetBackupDto
 import com.alex.gestor3d.domain.model.OrcamentoBackupDto
+import com.alex.gestor3d.domain.model.StatusProducao
 import com.alex.gestor3d.domain.model.VendaBackupDto
 
 @Entity(tableName = "vendas")
@@ -21,7 +24,11 @@ data class VendaEntity(
     val valor: Double,
     val pagoMim: Double,
     val pagoVendedor: Double,
-    val pago: Boolean
+    val pago: Boolean,
+    val statusProducao: String = StatusProducao.NA_FILA.key,
+    val custoProducao: Double = 0.0,
+    val filamentoId: Long? = null,
+    val pesoGastoG: Double = 0.0
 ) {
     fun toDto(): VendaBackupDto = VendaBackupDto(
         id = id,
@@ -36,7 +43,11 @@ data class VendaEntity(
         valor = valor,
         pagoMim = pagoMim,
         pagoVendedor = pagoVendedor,
-        pago = pago
+        pago = pago,
+        statusProducao = statusProducao,
+        custoProducao = custoProducao,
+        filamentoId = filamentoId,
+        pesoGastoG = pesoGastoG
     )
 
     companion object {
@@ -60,7 +71,11 @@ data class VendaEntity(
                 valor = total,
                 pagoMim = pMim,
                 pagoVendedor = pVend,
-                pago = dto.pago
+                pago = dto.pago,
+                statusProducao = dto.statusProducao,
+                custoProducao = dto.custoProducao,
+                filamentoId = dto.filamentoId,
+                pesoGastoG = dto.pesoGastoG
             )
         }
     }
@@ -78,7 +93,10 @@ data class OrcamentoEntity(
     val lucroValor: Double,
     val lucroCalculado: Double,
     val valor: Double,
-    val aprovado: Boolean
+    val aprovado: Boolean,
+    val custoProducao: Double = 0.0,
+    val filamentoId: Long? = null,
+    val pesoGastoG: Double = 0.0
 ) {
     fun toDto(): OrcamentoBackupDto = OrcamentoBackupDto(
         id = id,
@@ -91,7 +109,10 @@ data class OrcamentoEntity(
         lucroValor = lucroValor,
         lucroCalculado = lucroCalculado,
         valor = valor,
-        aprovado = aprovado
+        aprovado = aprovado,
+        custoProducao = custoProducao,
+        filamentoId = filamentoId,
+        pesoGastoG = pesoGastoG
     )
 
     companion object {
@@ -109,7 +130,10 @@ data class OrcamentoEntity(
                 lucroValor = dto.lucroValor,
                 lucroCalculado = dto.lucroCalculado,
                 valor = dto.valor,
-                aprovado = dto.aprovado
+                aprovado = dto.aprovado,
+                custoProducao = dto.custoProducao,
+                filamentoId = dto.filamentoId,
+                pesoGastoG = dto.pesoGastoG
             )
         }
     }
@@ -141,6 +165,66 @@ data class ClienteEntity(
             telefone = dto.telefone,
             notas = dto.notas,
             criadoEm = if (dto.criadoEm > 0) dto.criadoEm else System.currentTimeMillis()
+        )
+    }
+}
+
+@Entity(tableName = "material_presets")
+data class MaterialPresetEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nome: String,
+    val precoKg: Double,
+    val custoHora: Double,
+    val taxaFalha: Double
+) {
+    fun toDto(): MaterialPresetBackupDto = MaterialPresetBackupDto(
+        id = id,
+        nome = nome,
+        precoKg = precoKg,
+        custoHora = custoHora,
+        taxaFalha = taxaFalha
+    )
+
+    companion object {
+        fun fromDto(dto: MaterialPresetBackupDto): MaterialPresetEntity = MaterialPresetEntity(
+            id = dto.id,
+            nome = dto.nome,
+            precoKg = dto.precoKg,
+            custoHora = dto.custoHora,
+            taxaFalha = dto.taxaFalha
+        )
+    }
+}
+
+@Entity(tableName = "filamentos")
+data class FilamentSpoolEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nome: String,
+    val material: String,
+    val corHex: String,
+    val precoKg: Double,
+    val pesoInicialG: Double = 1000.0,
+    val pesoRestanteG: Double = 1000.0
+) {
+    fun toDto(): FilamentSpoolBackupDto = FilamentSpoolBackupDto(
+        id = id,
+        nome = nome,
+        material = material,
+        corHex = corHex,
+        precoKg = precoKg,
+        pesoInicialG = pesoInicialG,
+        pesoRestanteG = pesoRestanteG
+    )
+
+    companion object {
+        fun fromDto(dto: FilamentSpoolBackupDto): FilamentSpoolEntity = FilamentSpoolEntity(
+            id = dto.id,
+            nome = dto.nome,
+            material = dto.material,
+            corHex = dto.corHex,
+            precoKg = dto.precoKg,
+            pesoInicialG = dto.pesoInicialG,
+            pesoRestanteG = dto.pesoRestanteG
         )
     }
 }

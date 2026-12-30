@@ -67,8 +67,11 @@ class MainActivity : AppCompatActivity() {
             val vendas by viewModel.vendas.collectAsStateWithLifecycle()
             val orcamentos by viewModel.orcamentos.collectAsStateWithLifecycle()
             val clientes by viewModel.clientes.collectAsStateWithLifecycle()
+            val presets by viewModel.presets.collectAsStateWithLifecycle()
+            val filamentos by viewModel.filamentos.collectAsStateWithLifecycle()
             val cloudStatus by viewModel.cloudStatus.collectAsStateWithLifecycle()
             val currentTab by viewModel.currentTab.collectAsStateWithLifecycle()
+            val showFilamentos by viewModel.showFilamentos.collectAsStateWithLifecycle()
             val quoteDraft by viewModel.quoteDraft.collectAsStateWithLifecycle()
             val saleDraft by viewModel.saleDraft.collectAsStateWithLifecycle()
             val driveBackups by viewModel.driveBackups.collectAsStateWithLifecycle()
@@ -148,31 +151,66 @@ class MainActivity : AppCompatActivity() {
                                     selected = currentTab == AppTab.CALCULATOR,
                                     onClick = { viewModel.selectTab(AppTab.CALCULATOR) },
                                     icon = { Icon(Icons.Default.Calculate, contentDescription = null) },
-                                    label = { Text(stringResource(R.string.nav_calculator), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                    label = {
+                                        Text(
+                                            stringResource(R.string.nav_calculator),
+                                            fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
                                 )
                                 NavigationBarItem(
                                     selected = currentTab == AppTab.QUOTES,
                                     onClick = { viewModel.selectTab(AppTab.QUOTES) },
                                     icon = { Icon(Icons.Default.Description, contentDescription = null) },
-                                    label = { Text(stringResource(R.string.nav_quotes), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                    label = {
+                                        Text(
+                                            stringResource(R.string.nav_quotes),
+                                            fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
                                 )
                                 NavigationBarItem(
                                     selected = currentTab == AppTab.SALES,
                                     onClick = { viewModel.selectTab(AppTab.SALES) },
                                     icon = { Icon(Icons.Default.PointOfSale, contentDescription = null) },
-                                    label = { Text(stringResource(R.string.nav_sales), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                    label = {
+                                        Text(
+                                            stringResource(R.string.nav_sales),
+                                            fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
                                 )
                                 NavigationBarItem(
                                     selected = currentTab == AppTab.CLIENTS,
                                     onClick = { viewModel.selectTab(AppTab.CLIENTS) },
                                     icon = { Icon(Icons.Default.People, contentDescription = null) },
-                                    label = { Text(stringResource(R.string.nav_clients), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                    label = {
+                                        Text(
+                                            stringResource(R.string.nav_clients),
+                                            fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
                                 )
                                 NavigationBarItem(
                                     selected = currentTab == AppTab.SETTINGS,
                                     onClick = { viewModel.selectTab(AppTab.SETTINGS) },
                                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                                    label = { Text(stringResource(R.string.nav_settings), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                    label = {
+                                        Text(
+                                            stringResource(R.string.nav_settings),
+                                            fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
                                 )
                             }
                             AdMobBannerFooter()
@@ -185,37 +223,52 @@ class MainActivity : AppCompatActivity() {
                             .fillMaxSize()
                             .padding(innerPadding)
                     ) {
-                        when (currentTab) {
-                            AppTab.CALCULATOR -> CalculadoraScreen(
+                        if (showFilamentos) {
+                            com.alex.gestor3d.ui.screens.filaments.FilamentosScreen(
                                 viewModel = viewModel,
-                                padroes = prefs.padroes,
+                                filamentos = filamentos,
                                 moeda = prefs.moeda
                             )
-                            AppTab.QUOTES -> OrcamentosScreen(
-                                viewModel = viewModel,
-                                orcamentos = orcamentos,
-                                draft = quoteDraft,
-                                moeda = prefs.moeda
-                            )
-                            AppTab.SALES -> VendasScreen(
-                                viewModel = viewModel,
-                                vendas = vendas,
-                                draft = saleDraft,
-                                moeda = prefs.moeda
-                            )
-                            AppTab.CLIENTS -> ClientesScreen(
-                                viewModel = viewModel,
-                                clientes = clientes,
-                                vendas = vendas,
-                                orcamentos = orcamentos,
-                                moeda = prefs.moeda
-                            )
-                            AppTab.SETTINGS -> ConfiguracoesScreen(
-                                viewModel = viewModel,
-                                prefs = prefs,
-                                driveBackups = driveBackups,
-                                isDriveBusy = isDriveBusy
-                            )
+                        } else {
+                            when (currentTab) {
+                                AppTab.CALCULATOR -> CalculadoraScreen(
+                                    viewModel = viewModel,
+                                    padroes = prefs.padroes,
+                                    presets = presets,
+                                    filamentos = filamentos,
+                                    moeda = prefs.moeda
+                                )
+                                AppTab.QUOTES -> OrcamentosScreen(
+                                    viewModel = viewModel,
+                                    orcamentos = orcamentos,
+                                    filamentos = filamentos,
+                                    draft = quoteDraft,
+                                    moeda = prefs.moeda,
+                                    storeName = prefs.storeName,
+                                    storeFooter = prefs.storeFooter
+                                )
+                                AppTab.SALES -> VendasScreen(
+                                    viewModel = viewModel,
+                                    vendas = vendas,
+                                    filamentos = filamentos,
+                                    draft = saleDraft,
+                                    moeda = prefs.moeda
+                                )
+                                AppTab.CLIENTS -> ClientesScreen(
+                                    viewModel = viewModel,
+                                    clientes = clientes,
+                                    vendas = vendas,
+                                    orcamentos = orcamentos,
+                                    moeda = prefs.moeda
+                                )
+                                AppTab.SETTINGS -> ConfiguracoesScreen(
+                                    viewModel = viewModel,
+                                    prefs = prefs,
+                                    filamentoCount = filamentos.size,
+                                    driveBackups = driveBackups,
+                                    isDriveBusy = isDriveBusy
+                                )
+                            }
                         }
                     }
                 }

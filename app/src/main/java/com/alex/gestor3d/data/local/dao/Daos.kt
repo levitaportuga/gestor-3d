@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.alex.gestor3d.data.local.entity.ClienteEntity
+import com.alex.gestor3d.data.local.entity.MaterialPresetEntity
 import com.alex.gestor3d.data.local.entity.OrcamentoEntity
 import com.alex.gestor3d.data.local.entity.VendaEntity
 import kotlinx.coroutines.flow.Flow
@@ -76,5 +77,50 @@ interface ClienteDao {
     suspend fun deleteById(id: Long)
 
     @Query("DELETE FROM clientes")
+    suspend fun deleteAll()
+}
+
+@Dao
+interface MaterialPresetDao {
+    @Query("SELECT * FROM material_presets ORDER BY id ASC")
+    fun observeAll(): Flow<List<MaterialPresetEntity>>
+
+    @Query("SELECT * FROM material_presets ORDER BY id ASC")
+    suspend fun getAll(): List<MaterialPresetEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(preset: MaterialPresetEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(presets: List<MaterialPresetEntity>)
+
+    @Query("DELETE FROM material_presets WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM material_presets")
+    suspend fun deleteAll()
+}
+
+@Dao
+interface FilamentSpoolDao {
+    @Query("SELECT * FROM filamentos ORDER BY nome COLLATE NOCASE ASC")
+    fun observeAll(): Flow<List<com.alex.gestor3d.data.local.entity.FilamentSpoolEntity>>
+
+    @Query("SELECT * FROM filamentos ORDER BY nome COLLATE NOCASE ASC")
+    suspend fun getAll(): List<com.alex.gestor3d.data.local.entity.FilamentSpoolEntity>
+
+    @Query("SELECT * FROM filamentos WHERE id = :id LIMIT 1")
+    suspend fun findById(id: Long): com.alex.gestor3d.data.local.entity.FilamentSpoolEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(spool: com.alex.gestor3d.data.local.entity.FilamentSpoolEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(spools: List<com.alex.gestor3d.data.local.entity.FilamentSpoolEntity>)
+
+    @Query("DELETE FROM filamentos WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM filamentos")
     suspend fun deleteAll()
 }

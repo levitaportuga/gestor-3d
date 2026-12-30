@@ -77,8 +77,11 @@ private enum class FiltroOrcamento { TODOS, PENDENTES, APROVADOS }
 fun OrcamentosScreen(
     viewModel: MainViewModel,
     orcamentos: List<OrcamentoEntity>,
+    filamentos: List<com.alex.gestor3d.data.local.entity.FilamentSpoolEntity>,
     draft: TransferDraft?,
-    moeda: Moeda
+    moeda: Moeda,
+    storeName: String,
+    storeFooter: String
 ) {
     val context = LocalContext.current
 
@@ -90,6 +93,9 @@ fun OrcamentosScreen(
     var precoUnit by rememberSaveable { mutableStateOf("") }
     var lucroTipo by rememberSaveable { mutableStateOf(TipoLucro.NENHUM.key) }
     var lucroValor by rememberSaveable { mutableStateOf("") }
+    var custoProducao by rememberSaveable { mutableStateOf(0.0) }
+    var filamentoId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var pesoGastoG by rememberSaveable { mutableStateOf(0.0) }
 
     var filtro by rememberSaveable { mutableStateOf(FiltroOrcamento.TODOS) }
     var busca by rememberSaveable { mutableStateOf("") }
@@ -104,6 +110,9 @@ fun OrcamentosScreen(
             if (draft.item.isNotBlank()) item = draft.item
             qtd = draft.qtd.toString()
             precoUnit = String.format(Locale.US, "%.2f", draft.precoUnit)
+            custoProducao = draft.custoProducao
+            filamentoId = draft.filamentoId
+            pesoGastoG = draft.pesoGastoG
             viewModel.consumeQuoteDraft()
         }
     }
@@ -148,6 +157,9 @@ fun OrcamentosScreen(
         precoUnit = ""
         lucroTipo = TipoLucro.NENHUM.key
         lucroValor = ""
+        custoProducao = 0.0
+        filamentoId = null
+        pesoGastoG = 0.0
     }
 
     LazyColumn(
@@ -361,7 +373,10 @@ fun OrcamentosScreen(
                                         lucroValor = lValNum,
                                         lucroCalculado = lucroCalculado,
                                         valor = valorTotal,
-                                        aprovado = existingApproved
+                                        aprovado = existingApproved,
+                                        custoProducao = custoProducao,
+                                        filamentoId = filamentoId,
+                                        pesoGastoG = pesoGastoG
                                     )
                                 )
                                 viewModel.emitMessage(if (isEditing) R.string.msg_quote_updated else R.string.msg_quote_saved)
@@ -469,7 +484,13 @@ fun OrcamentosScreen(
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
+                                Text(
+                                    text = o.data,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                                 if (o.aprovado) {
+                                    Spacer(modifier = Modifier.height(3.dp))
                                     Surface(
                                         shape = RoundedCornerShape(12.dp),
                                         color = SuccessGreen.copy(alpha = 0.16f),
@@ -487,19 +508,19 @@ fun OrcamentosScreen(
                             }
                         }
 
+                        Spacer(modifier = Modifier.height(10.dp))
+                        androidx.compose.material3.HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                        )
                         Spacer(modifier = Modifier.height(8.dp))
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = o.data,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 OutlinedButton(
@@ -520,25 +541,74 @@ fun OrcamentosScreen(
                                         clipboard.setPrimaryClip(ClipData.newPlainText("Gestor 3D", msg))
                                         viewModel.emitMessage(R.string.msg_quote_copied)
                                     },
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                     border = BorderStroke(1.dp, WhatsAppGreen),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = WhatsAppGreen),
                                     shape = RoundedCornerShape(20.dp)
                                 ) {
-                                    Text(stringResource(R.string.quote_btn_whatsapp), style = MaterialTheme.typography.labelSmall)
+                                    Text(
+                                        stringResource(R.string.quote_btn_whatsapp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        try {
+                                            val pdfFile = com.alex.gestor3d.util.PdfQuoteGenerator.generateQuotePdf(
+                                                context = context,
+                                                orcamento = o,
+                                                moeda = moeda,
+                                                storeName = storeName,
+                                                storeFooter = storeFooter
+                                            )
+                                            val uri = androidx.core.content.FileProvider.getUriForFile(
+                                                context,
+                                                "${context.packageName}.fileprovider",
+                                                pdfFile
+                                            )
+                                            val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                                type = "application/pdf"
+                                                putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                            }
+                                            context.startActivity(android.content.Intent.createChooser(shareIntent, pdfFile.name))
+                                        } catch (e: Exception) {
+                                            viewModel.emitTextMessage(context.getString(R.string.pdf_error, e.message ?: "error"))
+                                        }
+                                    },
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                                    shape = RoundedCornerShape(20.dp)
+                                ) {
+                                    Text(
+                                        stringResource(R.string.quote_btn_pdf),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
                                 }
 
                                 OutlinedButton(
                                     onClick = { approveTarget = o },
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                     border = BorderStroke(1.dp, OrangeHighlight),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = OrangeHighlight),
                                     shape = RoundedCornerShape(20.dp)
                                 ) {
                                     Text(
                                         stringResource(if (o.aprovado) R.string.quote_btn_resend_sales else R.string.quote_btn_send_sales),
-                                        style = MaterialTheme.typography.labelSmall
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
+                            }
 
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 IconButton(onClick = {
                                     editingId = o.id
                                     data = o.data
@@ -548,12 +618,19 @@ fun OrcamentosScreen(
                                     precoUnit = String.format(Locale.US, "%.2f", o.precoUnit)
                                     lucroTipo = o.lucroTipo
                                     lucroValor = if (o.lucroTipo == TipoLucro.NENHUM.key) "" else o.lucroValor.toString()
+                                    custoProducao = o.custoProducao
+                                    filamentoId = o.filamentoId
+                                    pesoGastoG = o.pesoGastoG
                                 }) {
                                     Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.action_edit), tint = MaterialTheme.colorScheme.primary)
                                 }
 
                                 IconButton(onClick = { deleteTarget = o }) {
-                                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.action_delete), tint = DangerRed)
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = stringResource(R.string.action_delete),
+                                        tint = DangerRed.copy(alpha = 0.85f)
+                                    )
                                 }
                             }
                         }
@@ -589,18 +666,36 @@ fun OrcamentosScreen(
     }
 
     approveTarget?.let { target ->
+        val spool = target.filamentoId?.let { id -> filamentos.find { it.id == id } }
+        var deductStock by remember(target.id) {
+            mutableStateOf(spool != null && target.pesoGastoG > 0.0)
+        }
         AlertDialog(
             onDismissRequest = { approveTarget = null },
             title = { Text(stringResource(R.string.quote_confirm_approve_title)) },
             text = {
-                Text(
-                    if (target.aprovado) stringResource(R.string.quote_confirm_reapprove_msg)
-                    else stringResource(R.string.quote_confirm_approve_msg, target.cliente, CurrencyFormatter.format(target.valor, moeda))
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        if (target.aprovado) stringResource(R.string.quote_confirm_reapprove_msg)
+                        else stringResource(R.string.quote_confirm_approve_msg, target.cliente, CurrencyFormatter.format(target.valor, moeda))
+                    )
+                    if (spool != null && target.pesoGastoG > 0.0) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Checkbox(
+                                checked = deductStock,
+                                onCheckedChange = { deductStock = it }
+                            )
+                            Text(
+                                text = stringResource(R.string.stock_deduct_option, target.pesoGastoG.toInt(), spool.nome),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    viewModel.approveOrcamentoToSale(target)
+                    viewModel.approveOrcamentoToSale(target, deductStock)
                     viewModel.emitMessage(R.string.msg_quote_approved)
                     approveTarget = null
                 }) {

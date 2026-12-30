@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,10 +12,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
@@ -41,6 +45,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import com.alex.gestor3d.R
 import com.alex.gestor3d.data.local.entity.VendaEntity
 import com.alex.gestor3d.domain.model.Moeda
+import com.alex.gestor3d.domain.model.StatusProducao
 import com.alex.gestor3d.domain.model.TipoLucro
 import com.alex.gestor3d.domain.usecase.NormalizarVendaUseCase
 import com.alex.gestor3d.domain.usecase.round2
@@ -63,11 +69,14 @@ import com.alex.gestor3d.ui.TransferDraft
 import com.alex.gestor3d.ui.components.KpiCard
 import com.alex.gestor3d.ui.components.ResultLine
 import com.alex.gestor3d.ui.components.ResultTotalLine
+import com.alex.gestor3d.ui.theme.CyanAccent
 import com.alex.gestor3d.ui.theme.DangerRed
 import com.alex.gestor3d.ui.theme.OrangeHighlight
 import com.alex.gestor3d.ui.theme.SuccessGreen
 import com.alex.gestor3d.ui.theme.WarningAmber
 import com.alex.gestor3d.util.CurrencyFormatter
+import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 
 private enum class FiltroVenda { TODAS, PENDENTES, PAGAS }
@@ -77,15 +86,24 @@ private enum class FiltroVenda { TODAS, PENDENTES, PAGAS }
 fun VendasScreen(
     viewModel: MainViewModel,
     vendas: List<VendaEntity>,
+    filamentos: List<com.alex.gestor3d.data.local.entity.FilamentSpoolEntity>,
     draft: TransferDraft?,
     moeda: Moeda
 ) {
+    val calNow = remember { Calendar.getInstance() }
+    var selectedYear by rememberSaveable { mutableIntStateOf(calNow.get(Calendar.YEAR)) }
+    var selectedMonth by rememberSaveable { mutableIntStateOf(calNow.get(Calendar.MONTH)) } // 0-indexed
+
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var data by rememberSaveable { mutableStateOf(viewModel.todayDate()) }
     var cliente by rememberSaveable { mutableStateOf("") }
     var item by rememberSaveable { mutableStateOf("") }
     var qtd by rememberSaveable { mutableStateOf("1") }
     var precoUnit by rememberSaveable { mutableStateOf("") }
+    var custoProducaoInput by rememberSaveable { mutableStateOf("") }
+    var selectedFilamentoId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var pesoGastoInput by rememberSaveable { mutableStateOf("") }
+    var deductStockCheck by rememberSaveable { mutableStateOf(true) }
     var lucroTipo by rememberSaveable { mutableStateOf(TipoLucro.NENHUM.key) }
     var lucroValor by rememberSaveable { mutableStateOf("") }
     var pagoTotalCheck by rememberSaveable { mutableStateOf(false) }
@@ -93,6 +111,7 @@ fun VendasScreen(
     var pagoVendInput by rememberSaveable { mutableStateOf("") }
 
     var filtro by rememberSaveable { mutableStateOf(FiltroVenda.TODAS) }
+    var filtroStatusProducao by rememberSaveable { mutableStateOf<String?>(null) }
     var busca by rememberSaveable { mutableStateOf("") }
 
     val openPayBoxes = remember { mutableStateMapOf<Long, Boolean>() }
@@ -109,12 +128,17 @@ fun VendasScreen(
             if (draft.item.isNotBlank()) item = draft.item
             qtd = draft.qtd.toString()
             precoUnit = String.format(Locale.US, "%.2f", draft.precoUnit)
+            custoProducaoInput = if (draft.custoProducao > 0.0) String.format(Locale.US, "%.2f", draft.custoProducao) else ""
+            selectedFilamentoId = draft.filamentoId
+            pesoGastoInput = if (draft.pesoGastoG > 0.0) draft.pesoGastoG.toInt().toString() else ""
+            deductStockCheck = draft.filamentoId != null && draft.pesoGastoG > 0.0
             viewModel.consumeSaleDraft()
         }
     }
 
     val qtdNum = (qtd.toIntOrNull() ?: 1).coerceAtLeast(1)
     val unitNum = (precoUnit.replace(",", ".").toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
+    val custoProdNum = round2((custoProducaoInput.replace(",", ".").toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0))
     val tipoEnum = TipoLucro.fromKey(lucroTipo)
     val lValNum = (lucroValor.replace(",", ".").toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
 
@@ -130,6 +154,26 @@ fun VendasScreen(
     val pVend = round2((pagoVendInput.replace(",", ".").toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0))
     val totalPago = round2(pMim + pVend)
     val faltaPagar = round2((valorTotal - totalPago).coerceAtLeast(0.0))
+
+    // Resumo Financeiro Mensal
+    val monthPrefix = String.format(Locale.US, "%04d-%02d", selectedYear, selectedMonth + 1)
+    val vendasDoMes = remember(vendas, monthPrefix) {
+        vendas.filter { it.data.startsWith(monthPrefix) }
+    }
+    val fatMensal = round2(vendasDoMes.sumOf { it.valor })
+    val custoMensal = round2(vendasDoMes.sumOf { it.custoProducao })
+    val comissaoMensal = round2(vendasDoMes.sumOf { it.lucroCalculado })
+    val lucroLiquidoMensal = round2(fatMensal - custoMensal - comissaoMensal)
+
+    val monthLabel = remember(selectedYear, selectedMonth) {
+        val c = Calendar.getInstance().apply {
+            set(Calendar.YEAR, selectedYear)
+            set(Calendar.MONTH, selectedMonth)
+            set(Calendar.DAY_OF_MONTH, 1)
+        }
+        val formatted = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(c.time)
+        formatted.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
+    }
 
     // KPIs globais
     var kpiPendente = 0.0
@@ -151,7 +195,7 @@ fun VendasScreen(
         kpiVendFalta += n.faltaVendedor
     }
 
-    val filtradas = remember(vendas, filtro, busca) {
+    val filtradas = remember(vendas, filtro, filtroStatusProducao, busca) {
         val q = busca.trim().lowercase()
         vendas.filter { v ->
             val n = NormalizarVendaUseCase.normalizar(
@@ -162,8 +206,9 @@ fun VendasScreen(
                 FiltroVenda.PENDENTES -> !n.estaPago
                 FiltroVenda.PAGAS -> n.estaPago
             }
+            val passProd = filtroStatusProducao == null || v.statusProducao == filtroStatusProducao
             val passSearch = q.isEmpty() || "${v.cliente} ${v.item}".lowercase().contains(q)
-            passFilter && passSearch
+            passFilter && passProd && passSearch
         }
     }
 
@@ -174,6 +219,10 @@ fun VendasScreen(
         item = ""
         qtd = "1"
         precoUnit = ""
+        custoProducaoInput = ""
+        selectedFilamentoId = null
+        pesoGastoInput = ""
+        deductStockCheck = true
         lucroTipo = TipoLucro.NENHUM.key
         lucroValor = ""
         pagoTotalCheck = false
@@ -188,6 +237,83 @@ fun VendasScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { Spacer(modifier = Modifier.height(4.dp)) }
+
+        // Resumo Financeiro Mensal
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.monthly_summary_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = {
+                            if (selectedMonth == 0) {
+                                selectedMonth = 11
+                                selectedYear -= 1
+                            } else {
+                                selectedMonth -= 1
+                            }
+                        }) {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null)
+                        }
+                        Text(
+                            text = monthLabel,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        IconButton(onClick = {
+                            if (selectedMonth == 11) {
+                                selectedMonth = 0
+                                selectedYear += 1
+                            } else {
+                                selectedMonth += 1
+                            }
+                        }) {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                        }
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+
+                    ResultLine(
+                        label = stringResource(R.string.monthly_revenue),
+                        value = CurrencyFormatter.format(fatMensal, moeda),
+                        valueColor = MaterialTheme.colorScheme.primary
+                    )
+                    ResultLine(
+                        label = stringResource(R.string.monthly_prod_cost),
+                        value = "- ${CurrencyFormatter.format(custoMensal, moeda)}",
+                        valueColor = WarningAmber
+                    )
+                    ResultLine(
+                        label = stringResource(R.string.monthly_commissions),
+                        value = "- ${CurrencyFormatter.format(comissaoMensal, moeda)}",
+                        valueColor = OrangeHighlight
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                    ResultTotalLine(
+                        label = stringResource(R.string.monthly_net_profit),
+                        value = CurrencyFormatter.format(lucroLiquidoMensal, moeda),
+                        totalColor = if (lucroLiquidoMensal >= 0) SuccessGreen else DangerRed
+                    )
+                }
+            }
+        }
 
         // KPIs 2x2
         item {
@@ -287,6 +413,92 @@ fun VendasScreen(
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
+                    }
+
+                    OutlinedTextField(
+                        value = custoProducaoInput,
+                        onValueChange = { custoProducaoInput = it },
+                        label = { Text(stringResource(R.string.field_production_cost, moeda.simbolo)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    if (filamentos.isNotEmpty()) {
+                        var spoolExpanded by remember { mutableStateOf(false) }
+                        val activeSpool = filamentos.find { it.id == selectedFilamentoId }
+                        val spoolLabel = activeSpool?.let {
+                            "${it.nome} (${it.material} - ${it.pesoRestanteG.toInt()}g)"
+                        } ?: stringResource(R.string.calc_spool_none)
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ExposedDropdownMenuBox(
+                                expanded = spoolExpanded,
+                                onExpandedChange = { spoolExpanded = !spoolExpanded },
+                                modifier = Modifier.weight(1.3f)
+                            ) {
+                                OutlinedTextField(
+                                    value = spoolLabel,
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    label = { Text(stringResource(R.string.calc_select_spool), maxLines = 1) },
+                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = spoolExpanded) },
+                                    singleLine = true,
+                                    modifier = Modifier
+                                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                                        .fillMaxWidth()
+                                )
+                                ExposedDropdownMenu(
+                                    expanded = spoolExpanded,
+                                    onDismissRequest = { spoolExpanded = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.calc_spool_none)) },
+                                        onClick = {
+                                            selectedFilamentoId = null
+                                            spoolExpanded = false
+                                        }
+                                    )
+                                    filamentos.forEach { spool ->
+                                        DropdownMenuItem(
+                                            text = { Text("${spool.nome} • ${spool.material} (${spool.pesoRestanteG.toInt()}g)") },
+                                            onClick = {
+                                                selectedFilamentoId = spool.id
+                                                spoolExpanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = pesoGastoInput,
+                                onValueChange = { pesoGastoInput = it },
+                                label = { Text(stringResource(R.string.field_weight_spent), maxLines = 1) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        val pesoGastoVal = pesoGastoInput.replace(",", ".").toDoubleOrNull() ?: 0.0
+                        if (!isEditing && activeSpool != null && pesoGastoVal > 0.0) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { deductStockCheck = !deductStockCheck },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = deductStockCheck,
+                                    onCheckedChange = { deductStockCheck = it }
+                                )
+                                Text(
+                                    text = stringResource(R.string.stock_deduct_option, pesoGastoVal.toInt(), activeSpool.nome),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -475,8 +687,12 @@ fun VendasScreen(
                             if (data.isBlank() || cliente.isBlank() || item.isBlank() || valorTotal <= 0.0) {
                                 viewModel.emitMessage(R.string.msg_fill_required)
                             } else {
+                                val existingStatus = editingId?.let { id ->
+                                    vendas.find { it.id == id }?.statusProducao
+                                } ?: StatusProducao.NA_FILA.key
+                                val pesoGastoNum = (pesoGastoInput.replace(",", ".").toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
                                 viewModel.saveVenda(
-                                    VendaEntity(
+                                    venda = VendaEntity(
                                         id = editingId ?: System.currentTimeMillis(),
                                         data = data.trim(),
                                         cliente = cliente.trim(),
@@ -489,8 +705,13 @@ fun VendasScreen(
                                         valor = valorTotal,
                                         pagoMim = pMim,
                                         pagoVendedor = pVend,
-                                        pago = faltaPagar <= 0.009
-                                    )
+                                        pago = faltaPagar <= 0.009,
+                                        statusProducao = existingStatus,
+                                        custoProducao = custoProdNum,
+                                        filamentoId = selectedFilamentoId,
+                                        pesoGastoG = pesoGastoNum
+                                    ),
+                                    deductStock = !isEditing && deductStockCheck && selectedFilamentoId != null && pesoGastoNum > 0.0
                                 )
                                 viewModel.emitMessage(if (isEditing) R.string.msg_sale_updated else R.string.msg_sale_saved)
                                 clearForm()
@@ -515,7 +736,7 @@ fun VendasScreen(
             }
         }
 
-        // Filtros e Busca
+        // Filtros Pagamento + Fila de Produção + Busca
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -537,6 +758,25 @@ fun VendasScreen(
                         label = { Text(stringResource(R.string.sale_filter_paid)) },
                         modifier = Modifier.weight(1f)
                     )
+                }
+
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item {
+                        FilterChip(
+                            selected = filtroStatusProducao == null,
+                            onClick = { filtroStatusProducao = null },
+                            label = { Text(stringResource(R.string.prod_filter_all), maxLines = 1, softWrap = false) }
+                        )
+                    }
+                    items(StatusProducao.entries) { st ->
+                        FilterChip(
+                            selected = filtroStatusProducao == st.key,
+                            onClick = {
+                                filtroStatusProducao = if (filtroStatusProducao == st.key) null else st.key
+                            },
+                            label = { Text(statusProducaoLabel(st), maxLines = 1, softWrap = false) }
+                        )
+                    }
                 }
 
                 OutlinedTextField(
@@ -572,6 +812,13 @@ fun VendasScreen(
                     n.estaPago -> stringResource(R.string.sale_status_paid)
                     n.ehParcial -> stringResource(R.string.sale_status_partial)
                     else -> stringResource(R.string.sale_status_pending)
+                }
+                val prodStatus = StatusProducao.fromKey(v.statusProducao)
+                val prodColor = when (prodStatus) {
+                    StatusProducao.NA_FILA -> WarningAmber
+                    StatusProducao.IMPRIMINDO -> CyanAccent
+                    StatusProducao.ACABAMENTO -> OrangeHighlight
+                    StatusProducao.PRONTO -> SuccessGreen
                 }
                 val payBoxOpen = openPayBoxes[v.id] == true
 
@@ -617,6 +864,23 @@ fun VendasScreen(
                                         style = MaterialTheme.typography.labelSmall,
                                         color = WarningAmber,
                                         fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Surface(
+                                    modifier = Modifier.clickable {
+                                        viewModel.updateVendaStatusProducao(v, prodStatus.next())
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = prodColor.copy(alpha = 0.16f),
+                                    border = BorderStroke(1.dp, prodColor)
+                                ) {
+                                    Text(
+                                        text = statusProducaoLabel(prodStatus),
+                                        color = prodColor,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                     )
                                 }
                             }
@@ -751,6 +1015,7 @@ fun VendasScreen(
                                 if (!n.estaPago) {
                                     OutlinedButton(
                                         onClick = { openPayBoxes[v.id] = !payBoxOpen },
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                         border = BorderStroke(1.dp, OrangeHighlight),
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = OrangeHighlight),
                                         shape = RoundedCornerShape(20.dp)
@@ -768,6 +1033,7 @@ fun VendasScreen(
                                             viewModel.emitMessage(R.string.msg_pay_full_ok)
                                         }
                                     },
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                     border = BorderStroke(1.dp, statusColor),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = statusColor),
                                     shape = RoundedCornerShape(20.dp)
@@ -782,6 +1048,9 @@ fun VendasScreen(
                                     item = v.item
                                     qtd = n.qtd.toString()
                                     precoUnit = String.format(Locale.US, "%.2f", n.precoUnit)
+                                    custoProducaoInput = if (v.custoProducao > 0.0) String.format(Locale.US, "%.2f", v.custoProducao) else ""
+                                    selectedFilamentoId = v.filamentoId
+                                    pesoGastoInput = if (v.pesoGastoG > 0.0) v.pesoGastoG.toInt().toString() else ""
                                     lucroTipo = v.lucroTipo
                                     lucroValor = if (v.lucroTipo == TipoLucro.NENHUM.key) "" else v.lucroValor.toString()
                                     pagoMimInput = if (n.pagoMim > 0) String.format(Locale.US, "%.2f", n.pagoMim) else ""
@@ -848,4 +1117,12 @@ fun VendasScreen(
             }
         )
     }
+}
+
+@Composable
+private fun statusProducaoLabel(status: StatusProducao): String = when (status) {
+    StatusProducao.NA_FILA -> stringResource(R.string.prod_status_queue)
+    StatusProducao.IMPRIMINDO -> stringResource(R.string.prod_status_printing)
+    StatusProducao.ACABAMENTO -> stringResource(R.string.prod_status_finishing)
+    StatusProducao.PRONTO -> stringResource(R.string.prod_status_ready)
 }

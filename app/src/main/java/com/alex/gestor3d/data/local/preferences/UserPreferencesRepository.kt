@@ -23,6 +23,8 @@ data class UserPreferences(
     val idioma: IdiomaApp = IdiomaApp.SISTEMA,
     val tema: TemaApp = TemaApp.ESCURO,
     val padroes: PadroesCalculadora = PadroesCalculadora(),
+    val storeName: String = "",
+    val storeFooter: String = "",
     val updatedAt: Long = 0L,
     val googleEmail: String? = null,
     val googleDisplayName: String? = null,
@@ -38,6 +40,8 @@ class UserPreferencesRepository(private val context: Context) {
         val CUSTO_HORA = doublePreferencesKey("padrao_custo_hora")
         val TAXA_FALHA = doublePreferencesKey("padrao_taxa_falha")
         val MARGEM_LUCRO = doublePreferencesKey("padrao_margem_lucro")
+        val STORE_NAME = stringPreferencesKey("store_name")
+        val STORE_FOOTER = stringPreferencesKey("store_footer")
         val UPDATED_AT = longPreferencesKey("updated_at")
         val GOOGLE_EMAIL = stringPreferencesKey("google_email")
         val GOOGLE_NAME = stringPreferencesKey("google_name")
@@ -55,6 +59,8 @@ class UserPreferencesRepository(private val context: Context) {
                 taxaFalha = prefs[Keys.TAXA_FALHA] ?: 10.0,
                 margemLucro = prefs[Keys.MARGEM_LUCRO] ?: 100.0
             ),
+            storeName = prefs[Keys.STORE_NAME] ?: "",
+            storeFooter = prefs[Keys.STORE_FOOTER] ?: "",
             updatedAt = prefs[Keys.UPDATED_AT] ?: 0L,
             googleEmail = prefs[Keys.GOOGLE_EMAIL],
             googleDisplayName = prefs[Keys.GOOGLE_NAME],
@@ -74,6 +80,14 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setTema(tema: TemaApp) {
         context.dataStore.edit { it[Keys.TEMA] = tema.key }
+    }
+
+    suspend fun setStoreInfo(name: String, footer: String, updatedAt: Long) {
+        context.dataStore.edit {
+            it[Keys.STORE_NAME] = name
+            it[Keys.STORE_FOOTER] = footer
+            it[Keys.UPDATED_AT] = updatedAt
+        }
     }
 
     suspend fun savePadroes(padroes: PadroesCalculadora, updatedAt: Long) {

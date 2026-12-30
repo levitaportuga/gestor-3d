@@ -52,6 +52,25 @@ enum class TipoLucro(val key: String) {
     }
 }
 
+enum class StatusProducao(val key: String) {
+    NA_FILA("na_fila"),
+    IMPRIMINDO("imprimindo"),
+    ACABAMENTO("acabamento"),
+    PRONTO("pronto");
+
+    fun next(): StatusProducao = when (this) {
+        NA_FILA -> IMPRIMINDO
+        IMPRIMINDO -> ACABAMENTO
+        ACABAMENTO -> PRONTO
+        PRONTO -> NA_FILA
+    }
+
+    companion object {
+        fun fromKey(key: String): StatusProducao =
+            entries.find { it.key == key } ?: NA_FILA
+    }
+}
+
 @Serializable
 data class PadroesCalculadora(
     val precoKg: Double = 20.0,
@@ -108,7 +127,11 @@ data class VendaBackupDto(
     val valor: Double = 0.0,
     val pagoMim: Double? = null,
     val pagoVendedor: Double? = null,
-    val pago: Boolean = false
+    val pago: Boolean = false,
+    val statusProducao: String = "na_fila",
+    val custoProducao: Double = 0.0,
+    val filamentoId: Long? = null,
+    val pesoGastoG: Double = 0.0
 )
 
 @Serializable
@@ -123,7 +146,10 @@ data class OrcamentoBackupDto(
     val lucroValor: Double = 0.0,
     val lucroCalculado: Double = 0.0,
     val valor: Double = 0.0,
-    val aprovado: Boolean = false
+    val aprovado: Boolean = false,
+    val custoProducao: Double = 0.0,
+    val filamentoId: Long? = null,
+    val pesoGastoG: Double = 0.0
 )
 
 @Serializable
@@ -136,11 +162,35 @@ data class ClienteBackupDto(
 )
 
 @Serializable
+data class MaterialPresetBackupDto(
+    val id: Long = 0,
+    val nome: String,
+    val precoKg: Double = 20.0,
+    val custoHora: Double = 0.50,
+    val taxaFalha: Double = 10.0
+)
+
+@Serializable
+data class FilamentSpoolBackupDto(
+    val id: Long = 0,
+    val nome: String,
+    val material: String = "PLA",
+    val corHex: String = "#38BDF8",
+    val precoKg: Double = 20.0,
+    val pesoInicialG: Double = 1000.0,
+    val pesoRestanteG: Double = 1000.0
+)
+
+@Serializable
 data class BackupPayload(
-    val version: Int = 2,
+    val version: Int = 3,
     val updatedAt: Long = 0L,
     val padroes: PadroesCalculadora = PadroesCalculadora(),
+    val storeName: String = "",
+    val storeFooter: String = "",
     val clientes: List<ClienteBackupDto> = emptyList(),
     val orcamentos: List<OrcamentoBackupDto> = emptyList(),
-    val vendas: List<VendaBackupDto> = emptyList()
+    val vendas: List<VendaBackupDto> = emptyList(),
+    val presets: List<MaterialPresetBackupDto> = emptyList(),
+    val filamentos: List<FilamentSpoolBackupDto> = emptyList()
 )

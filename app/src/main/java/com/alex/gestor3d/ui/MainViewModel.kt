@@ -37,7 +37,10 @@ import java.util.Locale
 data class TransferDraft(
     val item: String,
     val qtd: Int,
-    val precoUnit: Double
+    val precoUnit: Double,
+    val custoProducao: Double = 0.0,
+    val filamentoId: Long? = null,
+    val pesoGastoG: Double = 0.0
 )
 
 enum class AppTab {
@@ -64,10 +67,19 @@ class MainViewModel(
     val clientes: StateFlow<List<ClienteEntity>> = repository.clientesFlow
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    val presets: StateFlow<List<com.alex.gestor3d.data.local.entity.MaterialPresetEntity>> = repository.presetsFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val filamentos: StateFlow<List<com.alex.gestor3d.data.local.entity.FilamentSpoolEntity>> = repository.filamentosFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     val cloudStatus: StateFlow<CloudStatus> = repository.cloudStatus
 
     private val _currentTab = MutableStateFlow(AppTab.CALCULATOR)
     val currentTab: StateFlow<AppTab> = _currentTab.asStateFlow()
+
+    private val _showFilamentos = MutableStateFlow(false)
+    val showFilamentos: StateFlow<Boolean> = _showFilamentos.asStateFlow()
 
     private val _quoteDraft = MutableStateFlow<TransferDraft?>(null)
     val quoteDraft: StateFlow<TransferDraft?> = _quoteDraft.asStateFlow()
@@ -94,7 +106,16 @@ class MainViewModel(
     private var pendingRestoreFileId: String? = null
 
     fun selectTab(tab: AppTab) {
+        _showFilamentos.value = false
         _currentTab.value = tab
+    }
+
+    fun openFilamentos() {
+        _showFilamentos.value = true
+    }
+
+    fun closeFilamentos() {
+        _showFilamentos.value = false
     }
 
     fun emitMessage(resId: Int) {
@@ -117,6 +138,7 @@ class MainViewModel(
 
     fun sendToQuote(draft: TransferDraft) {
         _quoteDraft.value = draft
+        _showFilamentos.value = false
         _currentTab.value = AppTab.QUOTES
     }
 
@@ -126,11 +148,34 @@ class MainViewModel(
 
     fun sendToSale(draft: TransferDraft) {
         _saleDraft.value = draft
+        _showFilamentos.value = false
         _currentTab.value = AppTab.SALES
     }
 
     fun consumeSaleDraft() {
         _saleDraft.value = null
+    }
+
+    // === Presets de Materiais ===
+    fun savePreset(preset: com.alex.gestor3d.data.local.entity.MaterialPresetEntity) {
+        viewModelScope.launch { repository.upsertPreset(preset) }
+    }
+
+    fun deletePreset(id: Long) {
+        viewModelScope.launch { repository.deletePreset(id) }
+    }
+
+    // === Filamentos (Stock) ===
+    fun saveFilamento(spool: com.alex.gestor3d.data.local.entity.FilamentSpoolEntity) {
+        viewModelScope.launch { repository.upsertFilamento(spool) }
+    }
+
+    fun deleteFilamento(id: Long) {
+        viewModelScope.launch { repository.deleteFilamento(id) }
+    }
+
+    fun setStoreInfo(name: String, footer: String) {
+        viewModelScope.launch { repository.setStoreInfo(name, footer) }
     }
 
     // === Orçamentos ===
@@ -146,7 +191,7 @@ class MainViewModel(
         }
     }
 
-    fun approveOrcamentoToSale(orcamento: OrcamentoEntity) {
+    fun approveOrcamentoToSale(orcamento: OrcamentoEntity, deductStock: Boolean = true) {
         viewModelScope.launch {
             repository.upsertOrcamento(orcamento.copy(aprovado = true))
             val novaVenda = VendaEntity(
@@ -162,23 +207,42 @@ class MainViewModel(
                 valor = round2(orcamento.valor),
                 pagoMim = 0.0,
                 pagoVendedor = 0.0,
-                pago = false
+                pago = false,
+                statusProducao = com.alex.gestor3d.domain.model.StatusProducao.NA_FILA.key,
+                custoProducao = round2(orcamento.custoProducao),
+                filamentoId = orcamento.filamentoId,
+                pesoGastoG = orcamento.pesoGastoG
             )
             repository.upsertVenda(novaVenda)
+            if (deductStock && orcamento.filamentoId != null && orcamento.pesoGastoG > 0.0) {
+                repository.deductFilamentStock(orcamento.filamentoId, orcamento.pesoGastoG)
+            }
             _currentTab.value = AppTab.SALES
         }
     }
 
     // === Vendas ===
-    fun saveVenda(venda: VendaEntity) {
+    fun saveVenda(venda: VendaEntity, deductStock: Boolean = false) {
         viewModelScope.launch {
             repository.upsertVenda(venda)
+            if (deductStock && venda.filamentoId != null && venda.pesoGastoG > 0.0) {
+                repository.deductFilamentStock(venda.filamentoId, venda.pesoGastoG)
+            }
         }
     }
 
     fun deleteVenda(id: Long) {
         viewModelScope.launch {
             repository.deleteVenda(id)
+        }
+    }
+
+    fun updateVendaStatusProducao(
+        venda: VendaEntity,
+        status: com.alex.gestor3d.domain.model.StatusProducao
+    ) {
+        viewModelScope.launch {
+            repository.upsertVenda(venda.copy(statusProducao = status.key))
         }
     }
 
