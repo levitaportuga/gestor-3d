@@ -10,10 +10,14 @@
     <string name="nav_settings">Ajustes</string>
 
     <!-- Estado Nube -->
-    <string name="cloud_offline">Sin conexión</string>
-    <string name="cloud_online">En línea</string>
+    <string name="cloud_synced">Sincronizado</string>
+    <string name="cloud_offline">Offline</string>
     <string name="cloud_syncing">Sincronizando…</string>
-    <string name="cloud_disconnected">Desconectado</string>
+    <string name="cloud_local_mode">Modo Local</string>
+    <string name="cloud_dialog_title">Estado de Sincronización</string>
+    <string name="cloud_dialog_local_desc">Estás en Modo Local. Tus datos se guardan solo en este dispositivo. Conecta tu cuenta de Google en Ajustes para activar la copia automática en la nube (Google Drive).</string>
+    <string name="cloud_dialog_go_settings">Iniciar sesión con Google</string>
+    <string name="cloud_dialog_sync_now">Sincronizar ahora</string>
 
     <!-- Calculadora 3D -->
     <string name="calc_title">Calcular Precio de Pieza</string>

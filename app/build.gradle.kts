@@ -14,8 +14,8 @@ android {
         applicationId = "com.alex.gestor3d"
         minSdk = 24
         targetSdk = 35
-        versionCode = 5
-        versionName = "2.1.6"
+        versionCode = 6
+        versionName = "2.1.7"
 
         buildConfigField(
             "String",

@@ -107,8 +107,8 @@ data class VendaNormalizada(
 )
 
 enum class CloudStatus {
-    DISCONNECTED,
-    ONLINE,
+    LOCAL_MODE,
+    SYNCED,
     SYNCING,
     OFFLINE
 }

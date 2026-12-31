@@ -42,10 +42,10 @@ fun CloudStatusPill(
     modifier: Modifier = Modifier
 ) {
     val (dotColor, labelRes) = when (status) {
-        CloudStatus.ONLINE -> SuccessGreen to R.string.cloud_online
-        CloudStatus.SYNCING -> WarningAmber to R.string.cloud_syncing
-        CloudStatus.OFFLINE -> DangerRed to R.string.cloud_offline
-        CloudStatus.DISCONNECTED -> MaterialTheme.colorScheme.onSurfaceVariant to R.string.cloud_disconnected
+        CloudStatus.SYNCED -> SuccessGreen to R.string.cloud_synced
+        CloudStatus.SYNCING -> com.alex.gestor3d.ui.theme.CyanAccent to R.string.cloud_syncing
+        CloudStatus.OFFLINE -> WarningAmber to R.string.cloud_offline
+        CloudStatus.LOCAL_MODE -> Color(0xFF64748B) to R.string.cloud_local_mode
     }
 
     Surface(
@@ -58,18 +58,28 @@ fun CloudStatusPill(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(dotColor)
-            )
+            if (status == CloudStatus.SYNCING) {
+                androidx.compose.material3.CircularProgressIndicator(
+                    modifier = Modifier.size(10.dp),
+                    strokeWidth = 1.6.dp,
+                    color = dotColor
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(dotColor)
+                )
+            }
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = stringResource(labelRes),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

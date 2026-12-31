@@ -10,10 +10,14 @@
     <string name="nav_settings">Settings</string>
 
     <!-- Cloud Status -->
+    <string name="cloud_synced">Synced</string>
     <string name="cloud_offline">Offline</string>
-    <string name="cloud_online">Online</string>
     <string name="cloud_syncing">Syncing…</string>
-    <string name="cloud_disconnected">Disconnected</string>
+    <string name="cloud_local_mode">Local Mode</string>
+    <string name="cloud_dialog_title">Sync Status</string>
+    <string name="cloud_dialog_local_desc">You are in Local Mode. Your data is stored only on this device. Connect your Google account in Settings to enable automatic cloud backup (Google Drive).</string>
+    <string name="cloud_dialog_go_settings">Sign in with Google</string>
+    <string name="cloud_dialog_sync_now">Sync now</string>
 
     <!-- 3D Calculator -->
     <string name="calc_title">Calculate Part Price</string>

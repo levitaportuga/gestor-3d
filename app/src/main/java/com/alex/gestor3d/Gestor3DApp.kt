@@ -36,13 +36,15 @@ class Gestor3DApp : Application() {
         val prefs = UserPreferencesRepository(this)
         val auth = GoogleAuthManager(this)
         val drive = DriveBackupService()
+        val networkMonitor = com.alex.gestor3d.util.NetworkMonitor(this)
 
         repository = GestorRepository(
             context = this,
             db = db,
             preferences = prefs,
             authManager = auth,
-            driveService = drive
+            driveService = drive,
+            networkMonitor = networkMonitor
         )
     }
 

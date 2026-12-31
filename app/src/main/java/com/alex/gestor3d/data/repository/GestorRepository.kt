@@ -19,6 +19,7 @@ import com.alex.gestor3d.domain.model.PadroesCalculadora
 import com.alex.gestor3d.domain.model.TemaApp
 import com.alex.gestor3d.domain.usecase.NormalizarVendaUseCase
 import com.alex.gestor3d.util.CurrencyFormatter
+import com.alex.gestor3d.util.NetworkMonitor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,6 +29,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
@@ -39,13 +42,16 @@ class GestorRepository(
     private val db: AppDatabase,
     val preferences: UserPreferencesRepository,
     val authManager: GoogleAuthManager,
-    private val driveService: DriveBackupService
+    private val driveService: DriveBackupService,
+    private val networkMonitor: NetworkMonitor
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var autoSyncJob: Job? = null
 
-    private val _cloudStatus = MutableStateFlow(CloudStatus.DISCONNECTED)
+    private val _cloudStatus = MutableStateFlow(CloudStatus.LOCAL_MODE)
     val cloudStatus: StateFlow<CloudStatus> = _cloudStatus.asStateFlow()
+
+    val isOnline: StateFlow<Boolean> = networkMonitor.isOnline
 
     private val _logoVersion = MutableStateFlow(0L)
     val logoVersion: StateFlow<Long> = _logoVersion.asStateFlow()
@@ -59,9 +65,30 @@ class GestorRepository(
 
     init {
         scope.launch {
-            val prefs = preferences.getSnapshot()
-            _cloudStatus.value = if (prefs.googleEmail != null) CloudStatus.OFFLINE else CloudStatus.DISCONNECTED
             seedDefaultPresetsIfEmpty()
+        }
+        scope.launch {
+            combine(
+                networkMonitor.isOnline,
+                preferences.preferencesFlow
+            ) { online, prefs ->
+                Pair(online, prefs.googleEmail)
+            }
+                .distinctUntilChanged()
+                .collect { (online, email) ->
+                    if (email == null) {
+                        _cloudStatus.value = CloudStatus.LOCAL_MODE
+                    } else if (!online) {
+                        _cloudStatus.value = CloudStatus.OFFLINE
+                    } else {
+                        val authState = authManager.authorizeDriveAppData()
+                        if (authState is DriveAuthState.Authorized) {
+                            syncWithToken(authState.accessToken)
+                        } else {
+                            _cloudStatus.value = CloudStatus.OFFLINE
+                        }
+                    }
+                }
         }
     }
 
@@ -254,13 +281,13 @@ class GestorRepository(
             if (remote.updatedAt > localPrefs.updatedAt || (localEmpty && localPrefs.updatedAt == 0L && remoteHasData)) {
                 applyBackupPayload(remote)
                 preferences.setLastSyncAt(System.currentTimeMillis())
-                _cloudStatus.value = CloudStatus.ONLINE
+                _cloudStatus.value = CloudStatus.SYNCED
                 Result.success("downloaded")
             } else if (localPrefs.updatedAt > remote.updatedAt) {
                 val upload = driveService.uploadPrimarySync(accessToken, buildBackupPayload())
                 if (upload.isSuccess) {
                     preferences.setLastSyncAt(System.currentTimeMillis())
-                    _cloudStatus.value = CloudStatus.ONLINE
+                    _cloudStatus.value = CloudStatus.SYNCED
                     Result.success("uploaded")
                 } else {
                     _cloudStatus.value = CloudStatus.OFFLINE
@@ -268,14 +295,14 @@ class GestorRepository(
                 }
             } else {
                 preferences.setLastSyncAt(System.currentTimeMillis())
-                _cloudStatus.value = CloudStatus.ONLINE
+                _cloudStatus.value = CloudStatus.SYNCED
                 Result.success("up_to_date")
             }
         } else {
             val upload = driveService.uploadPrimarySync(accessToken, buildBackupPayload())
             if (upload.isSuccess) {
                 preferences.setLastSyncAt(System.currentTimeMillis())
-                _cloudStatus.value = CloudStatus.ONLINE
+                _cloudStatus.value = CloudStatus.SYNCED
                 Result.success("uploaded")
             } else {
                 _cloudStatus.value = CloudStatus.OFFLINE
@@ -289,7 +316,7 @@ class GestorRepository(
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val fileName = "gestor3d_snapshot_$stamp.json"
         val res = driveService.createSnapshotBackup(accessToken, buildBackupPayload(), fileName)
-        _cloudStatus.value = if (res.isSuccess) CloudStatus.ONLINE else CloudStatus.OFFLINE
+        _cloudStatus.value = if (res.isSuccess) CloudStatus.SYNCED else CloudStatus.OFFLINE
         return res
     }
 
@@ -306,7 +333,7 @@ class GestorRepository(
         val payload = download.getOrNull()!!
         applyBackupPayload(payload)
         preferences.setLastSyncAt(System.currentTimeMillis())
-        _cloudStatus.value = CloudStatus.ONLINE
+        _cloudStatus.value = CloudStatus.SYNCED
         return Result.success(Unit)
     }
 
@@ -357,7 +384,7 @@ class GestorRepository(
     suspend fun disconnectGoogle() {
         authManager.signOut()
         preferences.setGoogleAccount(null, null)
-        _cloudStatus.value = CloudStatus.DISCONNECTED
+        _cloudStatus.value = CloudStatus.LOCAL_MODE
     }
 
     suspend fun exportSalesCsv(

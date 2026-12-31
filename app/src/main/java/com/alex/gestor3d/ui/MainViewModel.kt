@@ -74,6 +74,7 @@ class MainViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val cloudStatus: StateFlow<CloudStatus> = repository.cloudStatus
+    val isOnline: StateFlow<Boolean> = repository.isOnline
     val logoVersion: StateFlow<Long> = repository.logoVersion
 
     private val _currentTab = MutableStateFlow(AppTab.CALCULATOR)

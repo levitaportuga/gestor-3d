@@ -32,6 +32,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -70,6 +71,7 @@ class MainActivity : AppCompatActivity() {
             val presets by viewModel.presets.collectAsStateWithLifecycle()
             val filamentos by viewModel.filamentos.collectAsStateWithLifecycle()
             val cloudStatus by viewModel.cloudStatus.collectAsStateWithLifecycle()
+            val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
             val logoVersion by viewModel.logoVersion.collectAsStateWithLifecycle()
             val currentTab by viewModel.currentTab.collectAsStateWithLifecycle()
             val showFilamentos by viewModel.showFilamentos.collectAsStateWithLifecycle()
@@ -77,6 +79,8 @@ class MainActivity : AppCompatActivity() {
             val saleDraft by viewModel.saleDraft.collectAsStateWithLifecycle()
             val driveBackups by viewModel.driveBackups.collectAsStateWithLifecycle()
             val isDriveBusy by viewModel.isDriveBusy.collectAsStateWithLifecycle()
+
+            var showCloudDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
 
             val context = LocalContext.current
             val snackbarHostState = remember { SnackbarHostState() }
@@ -134,7 +138,7 @@ class MainActivity : AppCompatActivity() {
                             actions = {
                                 CloudStatusPill(
                                     status = cloudStatus,
-                                    onClick = { viewModel.selectTab(AppTab.SETTINGS) },
+                                    onClick = { showCloudDialog = true },
                                     modifier = Modifier.padding(end = 12.dp)
                                 )
                             },
@@ -275,6 +279,82 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                     }
+                }
+
+                if (showCloudDialog) {
+                    val statusLabel = when (cloudStatus) {
+                        com.alex.gestor3d.domain.model.CloudStatus.SYNCED -> stringResource(R.string.cloud_synced)
+                        com.alex.gestor3d.domain.model.CloudStatus.SYNCING -> stringResource(R.string.cloud_syncing)
+                        com.alex.gestor3d.domain.model.CloudStatus.OFFLINE -> stringResource(R.string.cloud_offline)
+                        com.alex.gestor3d.domain.model.CloudStatus.LOCAL_MODE -> stringResource(R.string.cloud_local_mode)
+                    }
+                    val lastSyncText = if (prefs.lastSyncAt > 0L) {
+                        java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault())
+                            .format(java.util.Date(prefs.lastSyncAt))
+                    } else {
+                        stringResource(R.string.settings_google_never_synced)
+                    }
+
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { showCloudDialog = false },
+                        title = { Text(stringResource(R.string.cloud_dialog_title)) },
+                        text = {
+                            if (prefs.googleEmail != null) {
+                                Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        text = statusLabel,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_google_connected_as, prefs.googleEmail!!),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_google_last_sync, lastSyncText),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.cloud_dialog_local_desc),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        },
+                        confirmButton = {
+                            if (prefs.googleEmail != null) {
+                                androidx.compose.material3.TextButton(
+                                    onClick = {
+                                        showCloudDialog = false
+                                        viewModel.triggerDriveAction(
+                                            action = PendingDriveAction.SYNC,
+                                            onSuccess = { viewModel.emitMessage(R.string.msg_sync_ok) },
+                                            onError = { err -> viewModel.emitTextMessage(context.getString(R.string.msg_drive_error, err)) }
+                                        )
+                                    },
+                                    enabled = isOnline && cloudStatus != com.alex.gestor3d.domain.model.CloudStatus.SYNCING
+                                ) {
+                                    Text(stringResource(R.string.cloud_dialog_sync_now))
+                                }
+                            } else {
+                                androidx.compose.material3.TextButton(
+                                    onClick = {
+                                        showCloudDialog = false
+                                        viewModel.selectTab(AppTab.SETTINGS)
+                                    }
+                                ) {
+                                    Text(stringResource(R.string.cloud_dialog_go_settings))
+                                }
+                            }
+                        },
+                        dismissButton = {
+                            androidx.compose.material3.TextButton(onClick = { showCloudDialog = false }) {
+                                Text(stringResource(R.string.action_cancel))
+                            }
+                        }
+                    )
                 }
             }
         }
